@@ -149,7 +149,7 @@ public class JobApplicationServiceTests
     public async Task UpdateStatusAsync_UpdatesStatus_AndFiresSync()
     {
         var entity = SampleEntity();
-        _repoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(entity);
+        _repoMock.Setup(r => r.GetWithDetailsAsync(1)).ReturnsAsync(entity);
         _repoMock.Setup(r => r.UpdateAsync(It.IsAny<JobApplication>())).Returns(Task.CompletedTask);
 
         var sut = CreateSut();

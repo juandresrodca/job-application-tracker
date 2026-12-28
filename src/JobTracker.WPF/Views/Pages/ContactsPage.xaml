@@ -1,6 +1,7 @@
 <Page x:Class="JobTracker.WPF.Views.Pages.ContactsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
       Title="Contacts" Background="{StaticResource BackgroundBrush}">
 
     <Grid Margin="24">
@@ -11,8 +12,10 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="👤 Contacts"
-                   Style="{StaticResource PageTitleText}" Margin="0,0,0,16"/>
+        <StackPanel Margin="0,0,0,20">
+            <TextBlock Text="Contacts" Style="{StaticResource PageTitleText}"/>
+            <TextBlock Text="Keep recruiter details and conversations close to each application." Style="{StaticResource SubtleText}" Margin="0,4,0,0"/>
+        </StackPanel>
 
         <!-- Toolbar -->
         <Border Grid.Row="1" Style="{StaticResource ToolbarCard}" Margin="0,0,0,16">
@@ -25,14 +28,15 @@
                 </Grid.ColumnDefinitions>
                 <TextBox Grid.Column="0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         md:HintAssist.Hint="Search by name, email or role" AutomationProperties.Name="Search by name, email or role"
                          Style="{StaticResource SearchBox}" Margin="0,0,8,0"/>
-                <Button Grid.Column="1" Content="✏️ Edit"
+                <Button Grid.Column="1" Content="Edit"
                         Command="{Binding EditCommand}"
                         Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
-                <Button Grid.Column="2" Content="🗑 Delete"
+                <Button Grid.Column="2" Content="Delete"
                         Command="{Binding DeleteCommand}"
                         Style="{StaticResource DangerButton}" Margin="0,0,8,0"/>
-                <Button Grid.Column="3" Content="➕ New Contact"
+                <Button Grid.Column="3" Content="+  New contact"
                         Command="{Binding NewCommand}"
                         Style="{StaticResource PrimaryButton}"/>
             </Grid>
@@ -51,32 +55,32 @@
                       Style="{StaticResource MainDataGrid}"
                       ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                       AutoGenerateColumns="False" IsReadOnly="True"
-                      CanUserResizeColumns="False" CanUserResizeRows="False"
+                      CanUserResizeColumns="True" CanUserResizeRows="False"
                       SelectionMode="Single" GridLinesVisibility="Horizontal"
                       Margin="0,0,8,0">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Name" Width="*" MinWidth="120">
+                    <DataGridTemplateColumn SortMemberPath="Name" Header="Name" Width="*" MinWidth="120">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Role" Width="130">
+                    <DataGridTemplateColumn SortMemberPath="Role" Header="Role" Width="130">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Role}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Role}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Email" Width="180">
+                    <DataGridTemplateColumn SortMemberPath="Email" Header="Email" Width="180">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Email}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Email}"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="LinkedIn" Width="200">
+                    <DataGridTemplateColumn SortMemberPath="LinkedInUrl" Header="LinkedIn" Width="200">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding LinkedInUrl}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LinkedInUrl}"/>
@@ -85,6 +89,12 @@
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12"
+                        Visibility="{Binding FilteredContacts.Count, Converter={StaticResource CountToVisibilityConverter}, ConverterParameter=zero}">
+                <TextBlock Text="No contacts to show" Style="{StaticResource TitleText}" TextAlignment="Center"/>
+                <TextBlock Text="Add a contact or try another search." Style="{StaticResource SubtleText}" TextAlignment="Center"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
 
             <!-- Inline edit panel -->
             <Border Grid.Column="1" Width="360"
@@ -92,7 +102,7 @@
                     Visibility="{Binding IsFormVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="Contact Details" Style="{StaticResource SectionHeader}" Margin="0,0,0,16"/>
+                        <TextBlock Text="Contact details" Style="{StaticResource SectionHeader}" Margin="0,0,0,16"/>
 
                         <TextBlock Text="Name *" Style="{StaticResource FieldLabel}"/>
                         <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"
@@ -130,7 +140,7 @@
                                  Style="{StaticResource MultiLineTextBox}" Height="70" Margin="0,0,0,16"/>
 
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="💾 Save"
+                            <Button Content="Save"
                                     Command="{Binding SaveCommand}"
                                     Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
                             <Button Content="Cancel"
@@ -143,7 +153,7 @@
         </Grid>
 
         <!-- Status bar -->
-        <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" Padding="8,4" Margin="0,8,0,0">
+        <Border Grid.Row="3" Background="Transparent" Padding="0,4" Margin="0,8,0,0">
             <Grid>
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource SubtleText}"/>
                 <ProgressBar IsIndeterminate="True" Height="3" VerticalAlignment="Bottom"

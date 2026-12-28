@@ -21,9 +21,22 @@ public record JobApplicationDto(
     // whether an interview already exists and which one to modify.
     int InterviewCount = 0,
     int? NextInterviewId = null,
-    DateTime? NextInterviewAt = null
+    DateTime? NextInterviewAt = null,
+    InterviewType? NextInterviewType = null,
+    string? JobPostingUrl = null,
+    string? JobDescription = null,
+    int CompanyId = 0,
+    int? ContactId = null
 )
 {
+    public string CompanyInitial => string.IsNullOrWhiteSpace(CompanyName) ? "?" : CompanyName[..1].ToUpperInvariant();
+    public string AgeLabel => DaysSinceApplication switch
+    {
+        0 => "Today",
+        1 => "Yesterday",
+        < 0 => "Upcoming",
+        _ => $"{DaysSinceApplication} days ago"
+    };
     public bool HasInterview => InterviewCount > 0;
 }
 
@@ -52,7 +65,8 @@ public record UpdateJobApplicationRequest(
     string? SalaryRange,
     string? Notes,
     string? JobPostingUrl,
-    IList<int> SkillIds
+    IList<int> SkillIds,
+    DateTime? AppliedDate = null
 );
 
 public record InterviewDto(
@@ -99,6 +113,6 @@ public record UpdateInterviewRequest(
     string? Notes,
     bool IsCompleted);
 
-public record CompanyDto(int Id, string Name, string? Website, string? Industry, string? Location);
-public record ContactDto(int Id, string Name, string? Email, string? LinkedInUrl, string? Role, int? CompanyId);
+public record CompanyDto(int Id, string Name, string? Website, string? Industry, string? Location, string? Notes = null);
+public record ContactDto(int Id, string Name, string? Email, string? LinkedInUrl, string? Role, int? CompanyId, string? Phone = null, string? Notes = null);
 public record SkillDto(int Id, string Name, string? Category);

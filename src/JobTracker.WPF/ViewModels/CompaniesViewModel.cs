@@ -32,7 +32,7 @@ public class CompaniesViewModel : ViewModelBase, IRefreshable
         set => SetField(ref _isFormVisible, value);
     }
 
-    private bool _isEditing;
+    private int? _editingId;
 
     // ── Inline form fields ───────────────────────────────────────────────────
     private string _editName = string.Empty;
@@ -100,7 +100,7 @@ public class CompaniesViewModel : ViewModelBase, IRefreshable
             var all = await _repo.GetAllAsync();
             Companies.Clear();
             foreach (var c in all)
-                Companies.Add(new CompanyDto(c.Id, c.Name, c.Website, c.Industry, c.Location));
+                Companies.Add(new CompanyDto(c.Id, c.Name, c.Website, c.Industry, c.Location, c.Notes));
             ApplyFilter();
             StatusMessage = $"{Companies.Count} companies";
         }
@@ -126,7 +126,7 @@ public class CompaniesViewModel : ViewModelBase, IRefreshable
 
     private void OpenNewForm()
     {
-        _isEditing = false;
+        _editingId = null;
         EditName = EditWebsite = EditIndustry = EditLocation = EditNotes = string.Empty;
         IsFormVisible = true;
     }
@@ -134,12 +134,12 @@ public class CompaniesViewModel : ViewModelBase, IRefreshable
     private void OpenEditForm()
     {
         if (_selectedCompany is null) return;
-        _isEditing = true;
+        _editingId = _selectedCompany.Id;
         EditName = _selectedCompany.Name;
         EditWebsite = _selectedCompany.Website ?? string.Empty;
         EditIndustry = _selectedCompany.Industry ?? string.Empty;
         EditLocation = _selectedCompany.Location ?? string.Empty;
-        EditNotes = string.Empty;
+        EditNotes = _selectedCompany.Notes ?? string.Empty;
         IsFormVisible = true;
     }
 
@@ -148,11 +148,11 @@ public class CompaniesViewModel : ViewModelBase, IRefreshable
         IsBusy = true;
         try
         {
-            if (_isEditing && _selectedCompany is not null)
+            if (_editingId is { } id)
             {
                 var entity = new Company
                 {
-                    Id = _selectedCompany.Id,
+                    Id = id,
                     Name = EditName.Trim(),
                     Website = string.IsNullOrWhiteSpace(EditWebsite) ? null : EditWebsite.Trim(),
                     Industry = string.IsNullOrWhiteSpace(EditIndustry) ? null : EditIndustry.Trim(),

@@ -114,6 +114,7 @@ public partial class App : System.Windows.Application
         services.AddTransient<IEmailExtractionService, EmailExtractionService>();
         services.AddSingleton<IMatchScoreService,  MatchScoreService>();
         services.AddSingleton<IJobDiscoveryService, GreenhouseDiscoveryService>();
+        services.AddSingleton<MarketScanService>();
         services.AddTransient<IJobApplicationService, JobApplicationService>();
         services.AddTransient<IInterviewService,   InterviewService>();
 

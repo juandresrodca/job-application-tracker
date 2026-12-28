@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using JobTracker.Application.DTOs;
+using JobTracker.Domain.Enums;
 using JobTracker.WPF.ViewModels;
 using JobTracker.WPF.Views.Dialogs;
 
@@ -28,7 +29,28 @@ public partial class DashboardPage : Page
                 main.NavigateCommand.Execute("NewApplication");
         };
 
+        _vm.ApplicationDeleted += async () =>
+        {
+            if (Window.GetWindow(this) is MainWindow main) await main.UpdateWeekStatsAsync();
+        };
         Loaded += async (_, _) => await _vm.LoadDataAsync();
+    }
+
+    private void Grid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ContactColumn.Visibility = e.NewSize.Width >= 740 ? Visibility.Visible : Visibility.Collapsed;
+        SalaryColumn.Visibility = e.NewSize.Width >= 870 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Discover_Click(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is MainWindow main) main.NavigateCommand.Execute("Discover");
+    }
+
+    private void Upcoming_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: InterviewDto interview } &&
+            Window.GetWindow(this) is MainWindow main) main.NavigateToEdit(interview.JobApplicationId);
     }
 
     // ── Right-click interview scheduling ─────────────────────────────────────

@@ -24,7 +24,7 @@ public class ApplicationFormViewModel : ViewModelBase
 
     private int? _editingId;
     public bool IsEditing => _editingId.HasValue;
-    public string FormTitle => IsEditing ? "View/Edit Application" : "New Application";
+    public string FormTitle => IsEditing ? "Edit application" : "New application";
 
     // ── Form fields ──────────────────────────────────────────────────────────
     private string _roleName = string.Empty;
@@ -34,8 +34,7 @@ public class ApplicationFormViewModel : ViewModelBase
         set
         {
             SetField(ref _roleName, value);
-            OnPropertyChanged(nameof(HasRoleNameError));
-            OnPropertyChanged(nameof(RoleNameError));
+            OnPropertyChanged(nameof(FormHint));
         }
     }
 
@@ -53,11 +52,11 @@ public class ApplicationFormViewModel : ViewModelBase
 
     public string MatchScoreText => !HasMatchScore
         ? string.Empty
-        : $"Match: {_matchResult.ScorePercent}% — {_matchResult.MatchedSkills.Count}/{_matchResult.MatchedSkills.Count + _matchResult.MissingSkills.Count} skills mentioned in this posting are ticked";
+        : $"Skill coverage  ·  {_matchResult.ScorePercent}%  ·  {_matchResult.MatchedSkills.Count} of {_matchResult.MatchedSkills.Count + _matchResult.MissingSkills.Count} detected skills selected";
 
     public string MissingSkillsText => _matchResult.MissingSkills.Count == 0
         ? string.Empty
-        : $"Mentioned but not ticked: {string.Join(", ", _matchResult.MissingSkills)}";
+        : $"Review these skills from the posting  ·  {string.Join(", ", _matchResult.MissingSkills)}";
 
     private void RecomputeMatchScore()
     {
@@ -77,8 +76,7 @@ public class ApplicationFormViewModel : ViewModelBase
         set
         {
             SetField(ref _selectedCompany, value);
-            OnPropertyChanged(nameof(HasCompanyError));
-            OnPropertyChanged(nameof(CompanyError));
+            OnPropertyChanged(nameof(FormHint));
         }
     }
 
@@ -167,7 +165,8 @@ public class ApplicationFormViewModel : ViewModelBase
     {
         if (_editingId is null) return;
 
-        if (!TimeSpan.TryParse(NewInterviewTime, out var time))
+        if (!TimeOnly.TryParseExact(NewInterviewTime, "HH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var time))
         {
             _dialogService.Alert("Invalid time", "Enter the time as HH:mm, e.g. 14:30.");
             return;
@@ -177,7 +176,7 @@ public class ApplicationFormViewModel : ViewModelBase
         {
             await _interviewService.CreateAsync(new CreateInterviewRequest(
                 _editingId.Value,
-                NewInterviewDate.Date + time,
+                NewInterviewDate.Date + time.ToTimeSpan(),
                 60,
                 NewInterviewType,
                 NewInterviewer,
@@ -218,10 +217,13 @@ public class ApplicationFormViewModel : ViewModelBase
     }
 
     // ── Validation ─────────────────────────────────────────────────────────
-    public bool HasRoleNameError => string.IsNullOrWhiteSpace(RoleName);
-    public bool HasCompanyError => SelectedCompany is null;
-    public string RoleNameError => HasRoleNameError ? "Role name is required" : string.Empty;
-    public string CompanyError => HasCompanyError ? "Company selection is required" : string.Empty;
+    public string FormHint => (string.IsNullOrWhiteSpace(RoleName), SelectedCompany is null) switch
+    {
+        (true, true) => "Role and company are required.",
+        (true, false) => "Enter a role to save this application.",
+        (false, true) => "Select or create a company to save.",
+        _ => "Save your changes with Ctrl+S."
+    };
 
     // ── Commands ─────────────────────────────────────────────────────────────
     public AsyncRelayCommand SaveCommand { get; }
@@ -265,7 +267,8 @@ public class ApplicationFormViewModel : ViewModelBase
         _interviewService = interviewService;
         _dialogService = dialogService;
 
-        SaveCommand = new AsyncRelayCommand(SaveAsync, () => !string.IsNullOrWhiteSpace(RoleName) && SelectedCompany is not null);
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => !string.IsNullOrWhiteSpace(RoleName) &&
+            SelectedCompany is not null && !IsCreatingNewCompany && !IsCreatingNewContact && !IsImportingFromEmail);
         LoadReferenceDataCommand = new AsyncRelayCommand(LoadReferenceDataAsync);
         LoadFromPdfCommand = new AsyncRelayCommand(LoadFromPdfAsync);
         CancelCommand = new RelayCommand(() => Cancelled?.Invoke());
@@ -309,15 +312,17 @@ public class ApplicationFormViewModel : ViewModelBase
         if (app is null) return;
 
         RoleName = app.RoleName;
+        JobDescription = app.JobDescription ?? string.Empty;
+        JobPostingUrl = app.JobPostingUrl ?? string.Empty;
         Status = app.Status;
         AppliedDate = app.AppliedDate;
         IsRemote = app.IsRemote;
         SalaryRange = app.SalaryRange ?? string.Empty;
         Notes = app.Notes ?? string.Empty;
 
-        SelectedCompany = Companies.FirstOrDefault(c => c.Name == app.CompanyName);
-        if (app.ContactName is not null)
-            SelectedContact = Contacts.FirstOrDefault(c => c.Name == app.ContactName);
+        SelectedCompany = Companies.FirstOrDefault(c => c.Id == app.CompanyId);
+        if (app.ContactId is not null)
+            SelectedContact = Contacts.FirstOrDefault(c => c.Id == app.ContactId);
 
         foreach (var skill in Skills)
             skill.IsSelected = app.Skills.Contains(skill.Name);
@@ -331,7 +336,7 @@ public class ApplicationFormViewModel : ViewModelBase
     }
 
     /// <summary>New-application form pre-filled from a discovered job-board listing.</summary>
-    public async Task InitializeFromDiscoveryAsync(string roleName, string? description, string? url)
+    public async Task InitializeFromDiscoveryAsync(string roleName, string? description, string? url, string? company, bool remote)
     {
         await LoadReferenceDataAsync();
 
@@ -339,12 +344,15 @@ public class ApplicationFormViewModel : ViewModelBase
         JobPostingUrl = url ?? string.Empty;
         JobDescription = description ?? string.Empty; // also triggers the match score
 
-        // Pre-tick the skills the posting mentions so the user starts from a sensible state
-        foreach (var skill in Skills)
+        IsRemote = remote;
+        if (!string.IsNullOrWhiteSpace(company))
         {
-            if (_matchResult.MatchedSkills.Contains(skill.Name) ||
-                _matchResult.MissingSkills.Contains(skill.Name))
-                skill.IsSelected = true;
+            SelectedCompany = Companies.FirstOrDefault(c => c.Name.Equals(company, StringComparison.OrdinalIgnoreCase));
+            if (SelectedCompany is null)
+            {
+                NewCompanyName = company.Trim();
+                IsCreatingNewCompany = true;
+            }
         }
     }
 
@@ -388,7 +396,7 @@ public class ApplicationFormViewModel : ViewModelBase
                 await _appService.UpdateAsync(new UpdateJobApplicationRequest(
                     _editingId!.Value, RoleName, JobDescription,
                     SelectedCompany!.Id, SelectedContact?.Id, Status,
-                    IsRemote, SalaryRange, Notes, JobPostingUrl, selectedSkillIds));
+                    IsRemote, SalaryRange, Notes, JobPostingUrl, selectedSkillIds, AppliedDate));
             }
             else
             {
@@ -402,8 +410,7 @@ public class ApplicationFormViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            // Error handling could be improved, but for now we just catch it
-            System.Diagnostics.Debug.WriteLine($"Save failed: {ex.Message}");
+            _dialogService.Alert("Could not save application", ex.Message);
         }
     }
 
@@ -560,8 +567,6 @@ public class ApplicationFormViewModel : ViewModelBase
             NewCompanyWebsite = string.Empty;
             NewCompanyIndustry = string.Empty;
             NewCompanyLocation = string.Empty;
-
-            _dialogService.Alert("Success", $"Company '{newCompany.Name}' created successfully.");
         }
         catch (Exception ex)
         {
@@ -606,8 +611,6 @@ public class ApplicationFormViewModel : ViewModelBase
             NewContactName = string.Empty;
             NewContactEmail = string.Empty;
             NewContactRole = string.Empty;
-
-            _dialogService.Alert("Success", $"Contact '{newContact.Name}' created successfully.");
         }
         catch (Exception ex)
         {

@@ -30,6 +30,7 @@ public interface IMarkdownSyncService
 public interface ISettingsService
 {
     string? ObsidianVaultPath { get; set; }
+    string? MarketBoards { get; set; }
     void Save();
     void Load();
 }
@@ -110,12 +111,11 @@ public record DiscoveredJobDto(
     string? Location,
     string Url,
     string? DescriptionText,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    string? CompanyName = null);
 
 /// <summary>
-/// Opt-in job discovery against a company's public job board. This is the app's only
-/// network-facing feature: it runs exclusively when the user explicitly asks for it —
-/// there is no polling, no telemetry, and nothing is sent besides the board request.
+/// Fetches public listings on demand. Filters and skill matching run locally.
 /// </summary>
 public interface IJobDiscoveryService
 {

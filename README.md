@@ -9,15 +9,15 @@
 [![Website](https://img.shields.io/badge/website-live-14A38E)](https://juandresrodca.github.io/job-application-tracker/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-e35d6a?logo=githubsponsors)](https://github.com/sponsors/juandresrodca)
 
-A production-quality .NET 8 WPF desktop application for tracking job applications with Obsidian vault sync.
+Find openings, track your applications, and schedule interviews in one Windows desktop app. Your tracker lives in a local SQLite database. Obsidian sync is optional.
 
-> **Beta v0.2.0** — fully functional with Companies, Contacts, Skills management, Kanban board view, PDF extraction, email import, Obsidian sync, and a full test suite.
+> **Development preview** — The market scanner, interview calendar and refreshed interface shown below are available in this source tree. The v0.2.0 beta download predates these changes.
 
 [**⬇ Download latest**](https://github.com/juandresrodca/job-application-tracker/releases/latest) · [**🌐 Website**](https://juandresrodca.github.io/job-application-tracker/) · [**🐛 Report a bug**](https://github.com/juandresrodca/job-application-tracker/issues/new?template=bug_report.md) · [**💡 Feature request**](https://github.com/juandresrodca/job-application-tracker/issues/new?template=feature_request.md)
 
 <div align="center">
 
-<img src="docs/screenshots/dashboard-kanban.png" alt="JobTracker — Kanban board" width="880" />
+<img src="docs/screenshots/market-scan.png" alt="Market scan with sample roles, skills and filters" width="880" />
 
 </div>
 
@@ -27,11 +27,12 @@ A production-quality .NET 8 WPF desktop application for tracking job application
 
 - [Job Application Tracker](#job-application-tracker)
   - [Contents](#contents)
+  - [Market scan](#market-scan)
   - [Screenshots](#screenshots)
     - [Dashboard — Table View](#dashboard--table-view)
     - [Dashboard — Kanban Board](#dashboard--kanban-board)
     - [Application Form](#application-form)
-  - [Features (v0.2.0)](#features-v020)
+  - [Features](#features)
   - [Architecture Decision: Why MVVM + WPF?](#architecture-decision-why-mvvm--wpf)
   - [Project Structure](#project-structure)
   - [Prerequisites](#prerequisites)
@@ -51,16 +52,26 @@ A production-quality .NET 8 WPF desktop application for tracking job application
   - [Obsidian Markdown Format](#obsidian-markdown-format)
   - [Extending the Application](#extending-the-application)
     - [Add automated email polling](#add-automated-email-polling)
-    - [Add interview scheduling](#add-interview-scheduling)
     - [Add cloud sync](#add-cloud-sync)
-    - [Add CV improvements AI analysis](#add-cv-improvements-ai-analysis)
   - [Known Limitations / TODOs](#known-limitations--todos)
   - [Installing the Beta](#installing-the-beta)
   - [License](#license)
 
 ---
 
+## Market scan
+
+1. Open **Skills** and add the skills you want to look for.
+2. Open **Discover** with `Ctrl+M`. Enter up to 12 public Greenhouse board names, such as `stripe, monzo, gitlab`, and select **Scan market**. The app remembers the last successful list.
+3. Filter by title, company, catalog skill or location. **Remote only** looks for “remote” in the title or location. Check the original posting for geographic restrictions.
+4. Review the most frequently mentioned skills in the filtered roles. Each posting counts once per skill. The default order favors roles with more catalog matches. **Recently updated first** uses the board’s update date.
+5. Choose **Open posting** to apply on the employer’s site. **Track** prepares an editable local record. Confirm your skills, then save. **View application** opens an existing entry when the posting link matches.
+
+Scans contact Greenhouse only when requested. Your filters, skill catalog and applications stay on your device. **Browse job sites** opens a separate WebView2 browser. Sites you visit there receive normal browser requests.
+
 ## Screenshots
+
+The following examples use fictional applications and contacts.
 
 ### Dashboard — Table View
 Track all your job applications at a glance with sortable columns and real-time status updates.
@@ -68,7 +79,7 @@ Track all your job applications at a glance with sortable columns and real-time 
 ![Dashboard Table View](docs/screenshots/dashboard-table.png)
 
 ### Dashboard — Kanban Board
-Organize your applications by status with an intuitive drag-and-drop Kanban workflow.
+Group applications by stage. Choose Edit on a card to update its status, or right-click to schedule an interview.
 
 ![Dashboard Kanban View](docs/screenshots/dashboard-kanban.png)
 
@@ -79,11 +90,12 @@ Comprehensive job application form with PDF extraction, skill tracking, and comp
 
 ---
 
-## Features (v0.2.0)
+## Features
 
-- **Follow-up nudges** *(new in 0.2.0)* — active applications quiet for 14+ days get a ⏰ reminder and their own stat card
-- **Offline match score** *(new in 0.2.0)* — the form live-scores the job description against your skill catalog, no AI or network needed
-- **Job discovery** *(new in 0.2.0, opt-in)* — fetch a company's public Greenhouse board, rank roles by skill relevance, track one in a click
+- **Market scan** — compare public Greenhouse boards, filter out tracked roles and review skill demand.
+- **Interviews** — schedule from the table or board and open any interview in Calendar to edit its application.
+- **Follow-ups due** — find active applications with no updates for 14 days across all weeks.
+- **Skill coverage** — compare skills mentioned in a job description with the skills you select.
 - **Companies / Contacts / Skills** — full CRUD pages with inline edit panels
 - **Dashboard views** — table and Kanban board toggle
 - **Application tracking** — full job application lifecycle from Applied → Interview → Offer/Rejected
@@ -200,7 +212,7 @@ JobTracker/
 
 ```bash
 git clone https://github.com/juandresrodca/job-application-tracker.git
-cd JobTracker
+cd job-application-tracker
 ```
 
 Open `JobTracker.sln` in Visual Studio 2022, or:
@@ -293,15 +305,15 @@ When you apply to a job, most platforms (LinkedIn, Indeed, Greenhouse, Workday, 
 ### How to use
 
 **1. Open the New Application form**
-Click **+ New Application** on the dashboard.
+Choose **New application** in the sidebar.
 
-**2. Click "✉ Import from Email"**
-The button sits in the Job Description section, next to "📄 Load from PDF".
+**2. Choose Import email**
+The button sits in the Job description section next to **Load PDF**.
 
 **3. Paste the email**
 Copy the full email from your mail client (subject line + body) and paste it into the text area.
 
-**4. Click "Extract & Fill"**
+**4. Choose Extract & fill**
 The app parses the text and pre-fills:
 
 | Field | Extracted from |
@@ -400,33 +412,19 @@ The current email import is paste-based. To fully automate it:
 - Implement a Gmail/Outlook REST client in Infrastructure
 - Add a background poller that scans the inbox for confirmation patterns and creates draft applications
 
-### Add interview scheduling
-- Add a calendar/timeline view in WPF
-- Add an `Interview` entity to track dates, times, and interviewer details
-- Display interviews on the Dashboard with urgency indicators
-
 ### Add cloud sync
 - Add `ICloudSyncService` in Application.Interfaces
 - Implement with Azure Blob Storage or Dropbox API
 - Trigger after every local DB write for real-time sync across devices
-
-### Add CV improvements AI analysis
-- Add `IAiService` in Application.Interfaces
-- Implement with OpenRouter or Ollama in Infrastructure
-- Add DPAPI-encrypted API key storage in SettingsService
-- Trigger from ApplicationFormViewModel with job description and CV text
 
 ---
 
 ## Known Limitations / TODOs
 
 - [ ] CSV / Excel export for applications
-- [ ] Calendar / timeline view for interview scheduling
 - [ ] Automated email polling (OAuth-based inbox scan to replace manual paste)
 - [ ] Cloud sync (Dropbox / Azure Blob) for multi-device support
-- [ ] AI-powered CV improvement suggestions (requires API integration)
 - [ ] Toast/snackbar notifications (currently uses status bar)
-- [ ] ViewModel unit tests require `net8.0-windows` test project (WPF dependency)
 
 ---
 

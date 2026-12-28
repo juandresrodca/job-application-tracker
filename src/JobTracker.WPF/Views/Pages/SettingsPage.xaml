@@ -5,13 +5,13 @@
       Background="{StaticResource BackgroundBrush}">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24" MaxWidth="700">
+        <StackPanel Margin="24">
             <TextBlock Text="Settings" Style="{StaticResource PageTitleText}" Margin="0,0,0,24"/>
 
             <!-- Obsidian Vault -->
             <Border Style="{StaticResource FormCard}" Margin="0,0,0,16">
                 <StackPanel>
-                    <TextBlock Text="📁 Obsidian Vault" Style="{StaticResource SectionHeader}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Obsidian vault" Style="{StaticResource SectionHeader}" Margin="0,0,0,12"/>
                     <TextBlock Text="Select the folder where your Obsidian vault is stored. Job applications will be synced as .md files."
                                Style="{StaticResource SubtleText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                     <DockPanel>
@@ -22,11 +22,11 @@
                                  Style="{StaticResource FormTextBox}" IsReadOnly="True"/>
                     </DockPanel>
                     <StackPanel Orientation="Vertical" Margin="0,8,0,0">
-                        <Button Content="🔄 Sync All Applications Now"
+                        <Button Content="Sync all applications"
                                 Command="{Binding SyncAllCommand}"
                                 Style="{StaticResource SecondaryButton}"
                                 HorizontalAlignment="Left" Margin="0,0,0,8"/>
-                        <Button Content="🧹 Sync &amp; Clean Up Orphaned Files"
+                        <Button Content="Sync and clean up orphaned files"
                                 Command="{Binding SyncAndCleanupCommand}"
                                 Style="{StaticResource SecondaryButton}"
                                 HorizontalAlignment="Left"/>
@@ -34,9 +34,17 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource FormCard}" Margin="0,0,0,16" Background="{StaticResource HighlightGradient}">
+                <StackPanel>
+                    <TextBlock Text="Market scan" Style="{StaticResource SectionHeader}"/>
+                    <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0"
+                               Text="Discover saves your last successful board list here on this device. Scans only run when you request them. Filters and skill matching run locally."/>
+                    <TextBlock Text="{Binding MarketBoards}" Style="{StaticResource SubtleText}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
             <!-- Save -->
             <StackPanel Orientation="Horizontal">
-                <Button Content="💾 Save Settings"
+                <Button Content="Save settings"
                         Command="{Binding SaveCommand}"
                         Style="{StaticResource PrimaryButton}"/>
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource SubtleText}"

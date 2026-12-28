@@ -7,6 +7,16 @@ Format: [Keep a Changelog](https://keepachangelog.com) · Versioning: [SemVer](h
 
 ## [Unreleased]
 
+### Added
+- Market scan across up to 12 Greenhouse boards, including local filters, skill counts, tracked links and cancellation.
+- A tabbed job browser, interview scheduling and a calendar with links to applications.
+- All-time follow-up filtering, a weekly activity chart and a refreshed desktop interface.
+
+### Fixed
+- Edits retain job descriptions, links, contact details and company notes. Changes to the application date are saved.
+- Table and board actions target the clicked application. Directory edits keep their original record when the selection changes.
+- Settings tests use isolated temporary files.
+
 ## [0.2.0-beta] — 2026-07-07
 
 ### Added
@@ -14,7 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com) · Versioning: [SemVer](h
   table and Kanban cards, plus a "Follow up" stat card on the Dashboard
 - **Offline match score** — the application form live-compares the job description against
   your skill catalog (word-boundary matching, handles CI/CD, M365, etc.) and shows
-  match % and missing skills; no AI, no network
+  match percentage and missing skills locally
 - **Job discovery (opt-in)** — new Discover page fetches a company's public Greenhouse
   board, ranks listings by skill relevance, and converts a pick into a pre-filled
   application. This is the app's only network call and runs only on explicit user action
@@ -62,7 +72,7 @@ Format: [Keep a Changelog](https://keepachangelog.com) · Versioning: [SemVer](h
 - `InverseBoolToVisibilityConverter` added for kanban/table view toggle
 
 ### Removed
-- AI CV-analysis features (OpenRouter / Ollama integration) removed for Beta 1 — planned for a future release
+- Removed the experimental CV analysis feature from the first beta
 - Added `settings.json` and `publish/` to `.gitignore`
 
 ---
@@ -72,7 +82,7 @@ Format: [Keep a Changelog](https://keepachangelog.com) · Versioning: [SemVer](h
 ### Added
 - Dashboard with DataGrid, search/filter/sort, stat cards
 - New/Edit application form with skills selection
-- AI CV analysis via OpenRouter (free tier) or Ollama (local)
+- Experimental CV analysis
 - Obsidian markdown sync with `USER_NOTES` section preservation
 - SQLite + Dapper backend, WAL mode, auto-schema init
 - 26 default IT/security skills pre-seeded

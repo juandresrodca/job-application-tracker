@@ -4,7 +4,10 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using JobTracker.WPF.ViewModels;
+using JobTracker.Application.Services;
 using Microsoft.Web.WebView2.Wpf;
 
 namespace JobTracker.WPF.Views.Pages;
@@ -24,6 +27,13 @@ public partial class DiscoverPage : Page
         DataContext = _vm;
         TabStrip.ItemsSource = _tabs;
 
+        Loaded += async (_, _) =>
+        {
+            try { await _vm.RefreshTrackedAsync(); }
+            catch (Exception ex) { _vm.StatusMessage = $"Could not check tracked roles: {ex.Message}"; }
+        };
+        Unloaded += (_, _) => _vm.CancelScan();
+
         _vm.TrackRequested += job =>
         {
             if (Window.GetWindow(this) is MainWindow main)
@@ -32,9 +42,16 @@ public partial class DiscoverPage : Page
 
         _vm.NavigateRequested += url => Navigate(url);
 
-        // Spin the browser engine up lazily, only when co-pilot mode is first enabled
+        // Spin the browser engine up lazily, only when browser mode is first enabled
         _vm.PropertyChanged += async (_, e) =>
         {
+            if (e.PropertyName == nameof(DiscoverViewModel.IsBusy))
+            {
+                var sweep = _vm.IsBusy && SystemParameters.ClientAreaAnimation
+                    ? new DoubleAnimation(0, 360, TimeSpan.FromSeconds(2)) { RepeatBehavior = RepeatBehavior.Forever }
+                    : null;
+                Sweep.BeginAnimation(RotateTransform.AngleProperty, sweep);
+            }
             if (e.PropertyName == nameof(DiscoverViewModel.IsBrowserMode) && _vm.IsBrowserMode)
                 await EnsureBrowserAsync();
         };
@@ -69,7 +86,7 @@ public partial class DiscoverPage : Page
             BrowserHost.Children.Remove(view);
             _engineFailed = true;
             WebViewError.Visibility = Visibility.Visible;
-            _vm.CopilotStatus = "WebView2 Runtime is not installed — see the panel for instructions.";
+            _vm.BrowserStatus = "WebView2 Runtime is not installed — see the panel for instructions.";
             return null;
         }
 
@@ -83,11 +100,13 @@ public partial class DiscoverPage : Page
 
         view.CoreWebView2.SourceChanged += (_, _) =>
         {
-            if (tab.IsActive) _vm.CurrentUrl = view.CoreWebView2.Source;
+            if (!tab.IsActive) return;
+            _vm.ClearPageScan();
+            _vm.CurrentUrl = view.CoreWebView2.Source;
         };
 
         // Popups ("Apply on company site", OAuth logins…) open as a new tab, so the
-        // co-pilot keeps working — this was impossible with detached OS windows.
+        // browser keeps working — this was impossible with detached OS windows.
         view.CoreWebView2.NewWindowRequested += async (_, e) =>
         {
             var deferral = e.GetDeferral();
@@ -113,6 +132,7 @@ public partial class DiscoverPage : Page
 
     private void ActivateTab(BrowserTabVm tab)
     {
+        _vm.ClearPageScan();
         _activeTab = tab;
         foreach (var t in _tabs)
         {
@@ -157,7 +177,7 @@ public partial class DiscoverPage : Page
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
             url = "https://" + url;
         try { _activeTab.View.CoreWebView2.Navigate(url); }
-        catch { _vm.CopilotStatus = "Could not open that address — check the URL."; }
+        catch { _vm.BrowserStatus = "Could not open that address — check the URL."; }
     }
 
     private void BrowserGo_Click(object sender, RoutedEventArgs e) => Navigate(_vm.CurrentUrl);
@@ -173,7 +193,7 @@ public partial class DiscoverPage : Page
         if (core is not null && core.CanGoBack) core.GoBack();
     }
 
-    // ── Co-pilot: scan the visible page ──────────────────────────────────────
+    // ── browser: scan the visible page ──────────────────────────────────────
     // Prefers schema.org JobPosting JSON-LD (embedded by Indeed, IrishJobs, LinkedIn
     // and most job boards); falls back to the page's visible text.
     private const string ExtractScript = """
@@ -216,12 +236,15 @@ public partial class DiscoverPage : Page
     private async void ScanPage_Click(object sender, RoutedEventArgs e)
     {
         var core = _activeTab?.View.CoreWebView2;
-        if (core is null) { _vm.CopilotStatus = "Browser is not ready yet."; return; }
+        if (core is null) { _vm.BrowserStatus = "Browser is not ready yet."; return; }
 
         try
         {
-            _vm.CopilotStatus = "Scanning page…";
+            _vm.ClearPageScan();
+            var url = core.Source;
+            _vm.BrowserStatus = "Scanning page…";
             var raw = await core.ExecuteScriptAsync(ExtractScript);
+            if (_activeTab?.View.CoreWebView2 != core || core.Source != url) return;
 
             // ExecuteScriptAsync JSON-encodes the script's return value (itself a JSON string)
             var inner = JsonSerializer.Deserialize<string>(raw);
@@ -229,7 +252,7 @@ public partial class DiscoverPage : Page
 
             if (scan is null || string.IsNullOrWhiteSpace(scan.description))
             {
-                _vm.CopilotStatus = "Could not read this page — open a specific job posting and try again.";
+                _vm.BrowserStatus = "Could not read this page — open a specific job posting and try again.";
                 return;
             }
 
@@ -237,17 +260,17 @@ public partial class DiscoverPage : Page
         }
         catch (Exception ex)
         {
-            _vm.CopilotStatus = $"Scan failed: {ex.Message}";
+            _vm.BrowserStatus = $"Scan failed: {ex.Message}";
         }
     }
 
-    // ── Co-pilot: highlight the user's skills inside the live page ──────────
+    // ── browser: highlight the user's skills inside the live page ──────────
     private async void Highlight_Click(object sender, RoutedEventArgs e)
     {
         var core = _activeTab?.View.CoreWebView2;
         if (core is null || _vm.ScannedSkills.Count == 0)
         {
-            _vm.CopilotStatus = "Scan the page first — highlighting uses the skills found in the posting.";
+            _vm.BrowserStatus = "Scan the page first — highlighting uses the skills found in the posting.";
             return;
         }
 
@@ -282,11 +305,11 @@ public partial class DiscoverPage : Page
         try
         {
             var raw = await core.ExecuteScriptAsync(script);
-            _vm.CopilotStatus = $"Highlighted {raw} skill mention(s) on the page.";
+            _vm.BrowserStatus = $"Highlighted {raw} skill mention(s) on the page.";
         }
         catch (Exception ex)
         {
-            _vm.CopilotStatus = $"Highlight failed: {ex.Message}";
+            _vm.BrowserStatus = $"Highlight failed: {ex.Message}";
         }
     }
 
@@ -296,7 +319,9 @@ public partial class DiscoverPage : Page
     private void OpenJob_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not DiscoveredJobVm job) return;
-        Process.Start(new ProcessStartInfo(job.Url) { UseShellExecute = true });
+        if (MarketScanService.PostingKey(job.Url) is null) return;
+        try { Process.Start(new ProcessStartInfo(job.Url) { UseShellExecute = true }); }
+        catch (Exception ex) { _vm.StatusMessage = $"Could not open posting: {ex.Message}"; }
     }
 
     private void TrackJob_Click(object sender, RoutedEventArgs e)
@@ -306,7 +331,7 @@ public partial class DiscoverPage : Page
     }
 }
 
-/// <summary>One tab of the co-pilot's embedded browser.</summary>
+/// <summary>One tab of the browser's embedded browser.</summary>
 public class BrowserTabVm : ViewModelBase
 {
     public BrowserTabVm(WebView2 view) => View = view;
