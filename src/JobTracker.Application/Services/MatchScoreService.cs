@@ -6,7 +6,7 @@ namespace JobTracker.Application.Services;
 /// <summary>
 /// Computes a fully offline match score between a job description and the user's
 /// skill matrix: which known skills does the posting mention, and how many of those
-/// does the user have ticked? No AI, no network — consistent with the privacy pitch.
+/// does the user have ticked? All matching runs on the device.
 /// </summary>
 public class MatchScoreService : IMatchScoreService
 {

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using JobTracker.Application.Interfaces;
 using JobTracker.WPF.Interfaces;
 using JobTracker.WPF.ViewModels;
@@ -14,6 +15,7 @@ namespace JobTracker.WPF;
 public partial class MainWindow : Window, INotifyPropertyChanged
 {
     private readonly IServiceProvider _services;
+    private DiscoverPage? _discoverPage;
 
     private string _weekInfo = string.Empty;
     public string WeekInfo
@@ -21,6 +23,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         get => _weekInfo;
         set { _weekInfo = value; OnPropertyChanged(); }
     }
+
+    public record ActivityBar(string Day, string Summary, double Height, double Opacity);
+    public IReadOnlyList<ActivityBar> DailyActivity { get; private set; } = [];
 
     private string _weekStats = string.Empty;
     public string WeekStats
@@ -41,24 +46,44 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         _services = services;
         InitializeComponent();
-        DataContext = this;
-
-        var week = ISOWeek.GetWeekOfYear(DateTime.Now);
-        WeekInfo = $"Week {week} · {DateTime.Now:yyyy}";
-        WeekStats = "Loading...";
-
         NavigateCommand = new RelayCommand(Navigate);
         RefreshCommand = new RelayCommand(async () => await RefreshAsync());
         HelpCommand = new RelayCommand(ShowHelp);
+        DataContext = this;
+        MainFrame.Navigated += (_, e) =>
+        {
+            // The navigation rail owns history. Keep one discovery session, release old forms.
+            while (MainFrame.RemoveBackEntry() is not null) { }
+            var destination = e.Content switch
+            {
+                DashboardPage => DashboardNav,
+                DiscoverPage => DiscoverNav,
+                CalendarPage => CalendarNav,
+                CompaniesPage => CompaniesNav,
+                ContactsPage => ContactsNav,
+                SkillsPage => SkillsNav,
+                SettingsPage => SettingsNav,
+                _ => null
+            };
+            foreach (var item in new[] { DashboardNav, DiscoverNav, CalendarNav, CompaniesNav, ContactsNav, SkillsNav, SettingsNav })
+                item.IsChecked = item == destination;
+
+            if (SystemParameters.ClientAreaAnimation)
+            {
+                var fade = new DoubleAnimation(0.55, 1, TimeSpan.FromMilliseconds(180))
+                {
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+                    FillBehavior = FillBehavior.Stop
+                };
+                MainFrame.BeginAnimation(OpacityProperty, fade);
+            }
+            _ = UpdateWeekStatsAsync();
+        };
 
         // Match the OS title bar to the dark app chrome (Win10 20H1+/Win11)
         SourceInitialized += (_, _) => TryEnableDarkTitleBar();
 
-        Loaded += async (_, _) =>
-        {
-            Navigate("Dashboard");
-            await UpdateWeekStatsAsync();
-        };
+        Loaded += (_, _) => Navigate("Dashboard");
     }
 
     // ── Dark window chrome ───────────────────────────────────────────────────
@@ -93,7 +118,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             "Companies"      => CreatePage<CompaniesPage>(),
             "Contacts"       => CreatePage<ContactsPage>(),
             "Skills"         => CreatePage<SkillsPage>(),
-            "Discover"       => CreatePage<DiscoverPage>(),
+            "Discover"       => _discoverPage ??= CreatePage<DiscoverPage>(),
             "Calendar"       => CreatePage<CalendarPage>(),
             "Settings"       => CreatePage<SettingsPage>(),
             _                => CreatePage<DashboardPage>()
@@ -123,13 +148,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private async Task UpdateWeekStatsAsync()
+    internal async Task UpdateWeekStatsAsync()
     {
         try
         {
+            WeekInfo = $"Week {ISOWeek.GetWeekOfYear(DateTime.Today)}  ·  {DateTime.Today:MMM yyyy}";
             var svc = _services.GetRequiredService<IJobApplicationService>();
             var apps = (await svc.GetCurrentWeekApplicationsAsync()).ToList();
-            WeekStats = $"{apps.Count} applied · {apps.Count(a => a.Status == Domain.Enums.ApplicationStatus.Interview)} interviews";
+            WeekStats = apps.Count == 1 ? "1 application" : $"{apps.Count} applications";
+            var monday = DateTime.Today.AddDays(-((int)DateTime.Today.DayOfWeek + 6) % 7);
+            var byDate = apps.GroupBy(a => a.AppliedDate.Date).ToDictionary(g => g.Key, g => g.Count());
+            var peak = byDate.Values.DefaultIfEmpty(1).Max();
+            DailyActivity = Enumerable.Range(0, 7).Select(offset =>
+            {
+                var day = monday.AddDays(offset);
+                int count = byDate.GetValueOrDefault(day);
+                return new ActivityBar(day.ToString("ddd")[..1], $"{day:ddd d MMM}  ·  {count}",
+                    3 + 23.0 * count / peak, count == 0 ? 0.26 : 1);
+            }).ToArray();
+            OnPropertyChanged(nameof(DailyActivity));
         }
         catch
         {
@@ -159,8 +196,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public void NavigateToNewFromDiscovery(DiscoveredJobVm job)
     {
         var page = _services.GetRequiredService<ApplicationFormPage>();
+        page.ReturnDestination = "Discover";
         var vm = (ApplicationFormViewModel)page.DataContext!;
-        _ = vm.InitializeFromDiscoveryAsync(job.Title, job.Dto.DescriptionText, job.Url);
+        _ = job.TrackedId is { } id
+            ? vm.InitializeForEditAsync(id)
+            : vm.InitializeFromDiscoveryAsync(job.Title, job.Dto.DescriptionText, job.Url, job.Company, job.Listing.Remote);
         MainFrame.Navigate(page);
     }
 }

@@ -23,8 +23,9 @@ public class JobApplicationService : IJobApplicationService
 
     public async Task<IEnumerable<JobApplicationDto>> GetCurrentWeekApplicationsAsync()
     {
-        var isoWeek = GetIso8601WeekOfYear(DateTime.UtcNow);
-        var apps = await _repo.GetByWeekAsync(isoWeek, DateTime.UtcNow.Year);
+        var today = DateTime.Today;
+        var apps = await _repo.GetByWeekAsync(System.Globalization.ISOWeek.GetWeekOfYear(today),
+            System.Globalization.ISOWeek.GetYear(today));
         return apps.Select(MapToDto);
     }
 
@@ -71,6 +72,7 @@ public class JobApplicationService : IJobApplicationService
             ?? throw new KeyNotFoundException($"Application {request.Id} not found.");
 
         entity.RoleName = request.RoleName.Trim();
+        entity.AppliedDate = request.AppliedDate ?? entity.AppliedDate;
         entity.JobDescription = request.JobDescription;
         entity.CompanyId = request.CompanyId;
         entity.ContactId = request.ContactId;
@@ -101,7 +103,7 @@ public class JobApplicationService : IJobApplicationService
     public async Task DeleteAsync(int id)
     {
         // Get the application details to retrieve the markdown file name before deleting
-        var app = await _repo.GetByIdAsync(id);
+        var app = await _repo.GetWithDetailsAsync(id);
 
         // Delete from database first
         await _repo.DeleteAsync(id);
@@ -124,7 +126,7 @@ public class JobApplicationService : IJobApplicationService
 
     public async Task UpdateStatusAsync(int id, Domain.Enums.ApplicationStatus status)
     {
-        var entity = await _repo.GetByIdAsync(id)
+        var entity = await _repo.GetWithDetailsAsync(id)
             ?? throw new KeyNotFoundException($"Application {id} not found.");
         entity.Status = status;
         entity.LastUpdated = DateTime.UtcNow;
@@ -167,16 +169,10 @@ public class JobApplicationService : IJobApplicationService
         a.IsRemote,
         a.SalaryRange,
         a.DaysSinceLastActivity,
-        a.NeedsFollowUp
+        a.NeedsFollowUp,
+        JobPostingUrl: a.JobPostingUrl,
+        JobDescription: a.JobDescription,
+        CompanyId: a.CompanyId,
+        ContactId: a.ContactId
     );
-
-    private static int GetIso8601WeekOfYear(DateTime date)
-    {
-        var day = System.Globalization.CultureInfo.InvariantCulture.Calendar
-            .GetDayOfWeek(date);
-        if (day >= DayOfWeek.Monday && day <= DayOfWeek.Wednesday)
-            date = date.AddDays(3);
-        return System.Globalization.CultureInfo.InvariantCulture.Calendar
-            .GetWeekOfYear(date, System.Globalization.CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
-    }
 }

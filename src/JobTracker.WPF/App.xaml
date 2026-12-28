@@ -6,10 +6,8 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- MaterialDesign 3 bootstrap: Dark base, green/blue accent matches app palette -->
-                <materialDesign:BundledTheme BaseTheme="Dark" PrimaryColor="Green" SecondaryColor="Blue"/>
-                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml"/>
-                <!-- App custom overrides — loads after MD3 so our keys win -->
+                <!-- MaterialDesign 3 bootstrap: Dark base, teal/blue accent matches app palette -->
+                <materialDesign:BundledTheme BaseTheme="Dark" PrimaryColor="Teal" SecondaryColor="Blue"/>
                 <ResourceDictionary Source="pack://application:,,,/JobTracker;component/Themes/Dark.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
@@ -19,7 +17,6 @@
             <converters:NullToBoolConverter              x:Key="NullToBoolConverter"/>
             <converters:StatusToColorConverter           x:Key="StatusToColorConverter"/>
             <converters:DaysToUrgencyConverter           x:Key="DaysToUrgencyConverter"/>
-            <converters:BoolToBrushConverter             x:Key="BoolToBrushConverter"/>
             <converters:BoolToStringConverter            x:Key="BoolToStringConverter"/>
             <converters:CountToVisibilityConverter       x:Key="CountToVisibilityConverter"/>
         </ResourceDictionary>

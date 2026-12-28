@@ -29,8 +29,8 @@ Thumbs.db
 ## Rider
 .idea/
 
-## Claude Code
-.claude/
+## Local tool preferences
+**/settings.local.json
 
 ## Local build output / error logs (never commit these)
 final_errors*.txt

@@ -29,8 +29,8 @@ public class JobApplicationRepository : IJobApplicationRepository
         var sql = """
             SELECT ja.Id, ja.RoleName, ja.JobDescription, ja.Status, ja.AppliedDate, ja.LastUpdated,
                    ja.JobPostingUrl, ja.SalaryRange, ja.IsRemote, ja.Notes, ja.CompanyId, ja.ContactId,
-                   c.Id as CId, c.Name, c.Website, c.Industry, c.Location, c.Notes as CNotes,
-                   ct.Id as CtId, ct.Name as CtName, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role as CtRole, ct.Notes as CtNotes, ct.CompanyId as CtCompanyId
+                   c.Id, c.Name, c.Website, c.Industry, c.Location, c.Notes,
+                   ct.Id, ct.Name, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role, ct.Notes, ct.CompanyId
             FROM JobApplications ja
             JOIN Companies c ON c.Id = ja.CompanyId
             LEFT JOIN Contacts ct ON ct.Id = ja.ContactId
@@ -46,7 +46,7 @@ public class JobApplicationRepository : IJobApplicationRepository
                 applicationsDict[ja.Id] = ja;
                 return ja;
             },
-            splitOn: "CId,CtId");
+            splitOn: "Id,Id");
 
         // Load all application skills in one query and group them per application
         var skillsSql = """
@@ -105,12 +105,12 @@ public class JobApplicationRepository : IJobApplicationRepository
     {
         using var conn = _db.CreateConnection();
 
-        // Explicitly list all columns with proper aliases to avoid ambiguous Id mappings
+        // Each joined entity starts with its Id so Dapper can map its properties by name.
         var sql = """
             SELECT ja.Id, ja.RoleName, ja.JobDescription, ja.Status, ja.AppliedDate, ja.LastUpdated,
                    ja.JobPostingUrl, ja.SalaryRange, ja.IsRemote, ja.Notes, ja.CompanyId, ja.ContactId,
-                   c.Id as CId, c.Name, c.Website, c.Industry, c.Location, c.Notes as CNotes,
-                   ct.Id as CtId, ct.Name as CtName, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role as CtRole, ct.Notes as CtNotes, ct.CompanyId as CtCompanyId
+                   c.Id, c.Name, c.Website, c.Industry, c.Location, c.Notes,
+                   ct.Id, ct.Name, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role, ct.Notes, ct.CompanyId
             FROM JobApplications ja
             JOIN Companies c ON c.Id = ja.CompanyId
             LEFT JOIN Contacts ct ON ct.Id = ja.ContactId
@@ -120,7 +120,7 @@ public class JobApplicationRepository : IJobApplicationRepository
         return await conn.QueryAsync<JobApplication, Company, Contact, JobApplication>(
             sql,
             (ja, c, ct) => { ja.Company = c; ja.Contact = ct; return ja; },
-            splitOn: "CId,CtId");
+            splitOn: "Id,Id");
     }
 
     public async Task<IEnumerable<JobApplication>> GetByWeekAsync(int isoWeek, int year)
@@ -141,8 +141,8 @@ public class JobApplicationRepository : IJobApplicationRepository
         var sql = """
             SELECT ja.Id, ja.RoleName, ja.JobDescription, ja.Status, ja.AppliedDate, ja.LastUpdated,
                    ja.JobPostingUrl, ja.SalaryRange, ja.IsRemote, ja.Notes, ja.CompanyId, ja.ContactId,
-                   c.Id as CId, c.Name, c.Website, c.Industry, c.Location, c.Notes as CNotes,
-                   ct.Id as CtId, ct.Name as CtName, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role as CtRole, ct.Notes as CtNotes, ct.CompanyId as CtCompanyId
+                   c.Id, c.Name, c.Website, c.Industry, c.Location, c.Notes,
+                   ct.Id, ct.Name, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role, ct.Notes, ct.CompanyId
             FROM JobApplications ja
             JOIN Companies c ON c.Id = ja.CompanyId
             LEFT JOIN Contacts ct ON ct.Id = ja.ContactId
@@ -155,7 +155,7 @@ public class JobApplicationRepository : IJobApplicationRepository
             sql,
             (ja, c, ct) => { ja.Company = c; ja.Contact = ct; return ja; },
             new { weekStart, weekEnd },
-            splitOn: "CId,CtId");
+            splitOn: "Id,Id");
     }
 
     public async Task<IEnumerable<JobApplication>> GetByStatusAsync(ApplicationStatus status)
@@ -165,8 +165,8 @@ public class JobApplicationRepository : IJobApplicationRepository
         var sql = """
             SELECT ja.Id, ja.RoleName, ja.JobDescription, ja.Status, ja.AppliedDate, ja.LastUpdated,
                    ja.JobPostingUrl, ja.SalaryRange, ja.IsRemote, ja.Notes, ja.CompanyId, ja.ContactId,
-                   c.Id as CId, c.Name, c.Website, c.Industry, c.Location, c.Notes as CNotes,
-                   ct.Id as CtId, ct.Name as CtName, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role as CtRole, ct.Notes as CtNotes, ct.CompanyId as CtCompanyId
+                   c.Id, c.Name, c.Website, c.Industry, c.Location, c.Notes,
+                   ct.Id, ct.Name, ct.Email, ct.Phone, ct.LinkedInUrl, ct.Role, ct.Notes, ct.CompanyId
             FROM JobApplications ja
             JOIN Companies c ON c.Id = ja.CompanyId
             LEFT JOIN Contacts ct ON ct.Id = ja.ContactId
@@ -178,7 +178,7 @@ public class JobApplicationRepository : IJobApplicationRepository
             sql,
             (ja, c, ct) => { ja.Company = c; ja.Contact = ct; return ja; },
             new { status = (int)status },
-            splitOn: "CId,CtId");
+            splitOn: "Id,Id");
     }
 
     public async Task<IEnumerable<JobApplication>> GetByCompanyAsync(int companyId)
@@ -231,7 +231,7 @@ public class JobApplicationRepository : IJobApplicationRepository
             """
             UPDATE JobApplications SET
                 RoleName = @RoleName, JobDescription = @JobDescription, Status = @Status,
-                LastUpdated = @LastUpdated, JobPostingUrl = @JobPostingUrl,
+                AppliedDate = @AppliedDate, LastUpdated = @LastUpdated, JobPostingUrl = @JobPostingUrl,
                 SalaryRange = @SalaryRange, IsRemote = @IsRemote, Notes = @Notes,
                 CompanyId = @CompanyId, ContactId = @ContactId
             WHERE Id = @Id

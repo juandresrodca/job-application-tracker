@@ -173,4 +173,26 @@ public class InMemoryRepositoryTests : IAsyncLifetime
         var loaded = await _appRepo.GetByIdAsync(app.Id);
         loaded.Should().BeNull();
     }
+
+    [Fact]
+    public async Task Edit_roundtrips_date_description_link_and_joined_contact()
+    {
+        var company = await _companyRepo.AddAsync(new Company { Name = "Kite" });
+        var person = await _contactRepo.AddAsync(new Contact { Name = "Jo", CompanyId = company.Id });
+        var app = await _appRepo.AddAsync(new JobApplication
+        {
+            CompanyId = company.Id, ContactId = person.Id, RoleName = "Developer",
+            JobDescription = "SQL", JobPostingUrl = "https://example.org/role"
+        });
+
+        app.AppliedDate = DateTime.Today.AddDays(-5);
+        await _appRepo.UpdateAsync(app);
+        var row = (await _appRepo.GetAllAsync()).Single();
+        row.AppliedDate.Should().Be(app.AppliedDate);
+        row.JobDescription.Should().Be("SQL");
+        row.JobPostingUrl.Should().Be(app.JobPostingUrl);
+        row.Company.Id.Should().Be(company.Id);
+        row.Contact!.Name.Should().Be("Jo");
+        row.Contact.Id.Should().Be(person.Id);
+    }
 }

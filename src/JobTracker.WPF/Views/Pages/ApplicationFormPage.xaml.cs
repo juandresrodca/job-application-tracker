@@ -9,6 +9,8 @@ public partial class ApplicationFormPage : Page
 {
     private readonly ApplicationFormViewModel _vm;
 
+    public string ReturnDestination { get; set; } = "Dashboard";
+
     public ApplicationFormPage(ApplicationFormViewModel viewModel)
     {
         InitializeComponent();
@@ -18,13 +20,13 @@ public partial class ApplicationFormPage : Page
         viewModel.SaveCompleted += () =>
         {
             if (Window.GetWindow(this) is MainWindow main)
-                main.NavigateCommand.Execute("Dashboard");
+                main.NavigateCommand.Execute(ReturnDestination);
         };
 
         viewModel.Cancelled += () =>
         {
             if (Window.GetWindow(this) is MainWindow main)
-                main.NavigateCommand.Execute("Dashboard");
+                main.NavigateCommand.Execute(ReturnDestination);
         };
     }
 

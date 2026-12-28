@@ -81,8 +81,8 @@ Surveyed via search + scrape on 2026-07-07 (raw data in `.firecrawl/`):
 
 | Project | Stack | Stars | Notable ideas |
 |---|---|---|---|
-| **[Gsync/jobsync](https://github.com/Gsync/jobsync)** | Next.js, self-hosted | ~714★ | Resume management + PDF export/import, **automated job discovery (Greenhouse API) with local relevance scoring**, task/activity tracking with time tracking, interview **Question Bank**, analytics dashboard, MCP server for AI agents |
-| **[santifer/career-ops](https://github.com/santifer/career-ops)** | CLI, local AI | — | Scan job portals, **score listings A–F against your CV**, tailor CV per application |
+| **[Gsync/jobsync](https://github.com/Gsync/jobsync)** | Next.js, self-hosted | ~714★ | Resume management + PDF export/import, **automated job discovery (Greenhouse API) with local relevance scoring**, task/activity tracking with time tracking, interview **Question Bank**, analytics dashboard |
+| **[santifer/career-ops](https://github.com/santifer/career-ops)** | CLI | — | Scan job portals, **score listings A–F against your CV**, tailor CV per application |
 | **[Gsync topic: job-application-tracker](https://github.com/topics/job-application-tracker)** | 56 repos | — | Only **1 C# project** in the whole topic — a native Windows desktop tracker is a genuinely underserved niche (differentiator for the blog) |
 | Various (JobMatchAI, jobhunt, ReachOut…) | web | — | Chrome-extension capture, match-score vs resume, reminder nudges |
 
@@ -102,7 +102,7 @@ Track every event (applied, emailed, interview, offer) per application and surfa
 
 ### Feature 2 — CV/Resume versions per application + match score
 *Inspired by: JobSync resume management, career-ops A–F scoring.*
-Store multiple CV versions (the `CvSnapshotText` column already exists!), attach one per application, and compute a **local keyword match score** between the job description and the skills matrix + CV text — no AI/API needed, pure string analysis: "You match 7/10 required skills; missing: Kubernetes, SIEM."
+Store multiple CV versions (the `CvSnapshotText` column already exists!), attach one per application, and compute a **local keyword match score** between the job description and the skills matrix + CV text using local text matching.
 - `Application`: `MatchScoreService` (tokenize description ↔ Skills table + CV text).
 - `WPF`: score badge on the form and dashboard column; "missing skills" list feeds directly into the existing skills checkboxes.
 - Effort: **M**. Differentiator: works fully offline, consistent with the privacy pitch.

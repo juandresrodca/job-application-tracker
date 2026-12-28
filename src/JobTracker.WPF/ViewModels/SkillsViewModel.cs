@@ -28,7 +28,7 @@ public class SkillsViewModel : ViewModelBase, IRefreshable
     private bool _isFormVisible;
     public bool IsFormVisible { get => _isFormVisible; set => SetField(ref _isFormVisible, value); }
 
-    private bool _isEditing;
+    private int? _editingId;
 
     // ── Form fields ──────────────────────────────────────────────────────────
     private string _editName = string.Empty;
@@ -123,7 +123,7 @@ public class SkillsViewModel : ViewModelBase, IRefreshable
 
     private void OpenNewForm()
     {
-        _isEditing = false;
+        _editingId = null;
         EditName = EditCategory = string.Empty;
         IsFormVisible = true;
     }
@@ -131,7 +131,7 @@ public class SkillsViewModel : ViewModelBase, IRefreshable
     private void OpenEditForm()
     {
         if (_selectedSkill is null) return;
-        _isEditing = true;
+        _editingId = _selectedSkill.Id;
         EditName = _selectedSkill.Name;
         EditCategory = _selectedSkill.Category ?? string.Empty;
         IsFormVisible = true;
@@ -142,11 +142,11 @@ public class SkillsViewModel : ViewModelBase, IRefreshable
         IsBusy = true;
         try
         {
-            if (_isEditing && _selectedSkill is not null)
+            if (_editingId is { } id)
             {
                 var entity = new Skill
                 {
-                    Id = _selectedSkill.Id,
+                    Id = id,
                     Name = EditName.Trim(),
                     Category = string.IsNullOrWhiteSpace(EditCategory) ? null : EditCategory.Trim(),
                 };

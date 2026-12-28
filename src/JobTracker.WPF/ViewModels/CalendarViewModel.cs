@@ -71,7 +71,7 @@ public class CalendarViewModel : ViewModelBase, IRefreshable
 
             StatusMessage = interviews.Count == 0
                 ? $"No interviews scheduled in {MonthTitle}. Add them from an application's edit form."
-                : $"{interviews.Count} interview(s) in {MonthTitle}";
+                : $"{interviews.Count} {(interviews.Count == 1 ? "interview" : "interviews")} in {MonthTitle}";
         }
         catch (Exception ex)
         {

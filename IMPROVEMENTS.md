@@ -110,12 +110,9 @@ Replace paste-based import with an inbox scanner.
 - Background `IHostedService`-style poller that creates **draft** applications for review
   (never auto-commits) using the existing `EmailExtractionService`.
 
-### F4 — AI CV-improvement suggestions (M)
-- `IAiService` in Application.Interfaces.
-- Infrastructure impl over OpenRouter or local Ollama (default to the latest Claude model
-  when a hosted provider is used).
-- DPAPI-encrypted API-key storage in `SettingsService`.
-- Triggered from `ApplicationFormViewModel` with job description + `CvSnapshotText`.
+### F4 — CV tailoring checklist (M)
+- Let applicants attach a CV version to each application.
+- Compare listed skills against the posting and let applicants note examples from their own experience.
 
 ### F5 — Cloud sync for multi-device (L)
 - `ICloudSyncService` (Azure Blob or Dropbox), triggered after each local DB write.
@@ -129,4 +126,4 @@ Replace paste-based import with an inbox scanner.
 2. P2.4 (cleanup deletes user notes) — data-loss guard.
 3. F1 (export) — quick win, demoable.
 4. P2.1/2.2/2.3 hygiene pass.
-5. F2 (interviews) → F4 (AI) → F3/F5 (larger integrations).
+5. F2 (interviews) → F4 (CV checklist) → F3/F5 (larger integrations).

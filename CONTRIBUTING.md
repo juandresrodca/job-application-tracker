@@ -45,7 +45,7 @@ Domain ← Application ← Infrastructure
 ```
 feat: add CSV export to dashboard
 fix: prevent delete without confirmation
-docs: update AI provider setup instructions
+docs: explain how to scan public job boards
 chore: bump xunit to 2.9.0
 ```
 

@@ -11,7 +11,7 @@
   <meta property="og:description" content="Track every job application in one quiet desktop app. Kanban board, Obsidian sync, PDF extraction — all local, no account required." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="screenshots/dashboard-kanban.png" />
-  <meta name="theme-color" content="#0A0D13" />
+  <meta name="theme-color" content="#0C111C" />
 
   <!-- Fonts from the Juan Corp design system -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,21 +24,21 @@
       --font-body: 'Geist', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-      --bg: #0A0D13;
+      --bg: #0C111C;
       --bg-2: #0B0E14;
-      --bg-card: #11151d;
+      --bg-card: #131D2D;
       --bg-inset: #10141c;
-      --border: #20262f;
+      --border: #29374C;
       --border-2: #161b22;
       --border-3: #1b212b;
       --text: #EDF0F4;
       --text-2: #aeb6c4;
       --text-3: #98A1B2;
-      --text-faint: #5b6677;
+      --text-faint: #9aaac3;
 
       --accent: #14A38E;     /* teal-500 */
       --accent-2: #2DBDA6;   /* teal-400 */
-      --accent-3: #5fe0c8;
+      --accent-3: #62E6BC;
       --accent-ink: #04140f;
 
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -57,23 +57,14 @@
     @keyframes jt-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
     .rise { animation: jt-rise 0.7s var(--ease-out) both; }
 
-    /* ---- Motion carried over from the Claude design ---- */
+    /* Hero motion */
     @keyframes jtpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    @keyframes jt-diffuse {
-      0%, 24%   { opacity: 1; filter: blur(0);    transform: translateY(0) scale(1); }
-      39%, 75%  { opacity: 0; filter: blur(12px); transform: translateY(-10px) scale(1.10); }
-      90%, 100% { opacity: 1; filter: blur(0);    transform: translateY(0) scale(1); }
+    @keyframes jt-focus {
+      from { opacity: 0; transform: translateY(8px); filter: blur(4px); }
+      to { opacity: 1; transform: none; filter: none; }
     }
-    @keyframes jt-demo-cycle {
-      0%, 22%   { opacity: 0.10; filter: blur(7px) saturate(0.8); transform: scale(1.06); }
-      42%, 73%  { opacity: 1;    filter: blur(0)   saturate(1);   transform: scale(1); }
-      92%, 100% { opacity: 0.10; filter: blur(7px) saturate(0.8); transform: scale(1.06); }
-    }
-    @keyframes jt-hintfade {
-      0%, 30%   { opacity: 0; }
-      46%, 70%  { opacity: 1; }
-      86%, 100% { opacity: 0; }
-    }
+    .hero h1, .hero .sub { animation: jt-focus 0.65s var(--ease-out) both; }
+    .hero .sub { animation-delay: 80ms; }
 
     /* ---- Scroll-reveal (progressive: JS adds .reveal, so no-JS keeps all content visible) ---- */
     @keyframes jt-reveal-rise { from { opacity: 0; transform: translateY(14px); } }
@@ -91,7 +82,7 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
       html { scroll-behavior: auto; }
       .reveal { opacity: 1 !important; }
-      [data-diffuse] span, .hero-shot, .hint { opacity: 1 !important; filter: none !important; transform: none !important; }
+      .hero-shot { filter: none; }
       .demo-slides .s2, .demo-slides .s3 { opacity: 0 !important; } /* keep base frame, not a mid-fade */
     }
 
@@ -136,8 +127,7 @@
     .hero-shot {
       width: 1120px; max-width: 92%; border-radius: 14px; overflow: hidden;
       border: 1px solid var(--border); box-shadow: 0 40px 110px rgba(0,0,0,0.6);
-      animation: jt-demo-cycle 11s ease-in-out infinite;
-      will-change: opacity, filter, transform;
+      opacity: 0.16; filter: blur(3px);
     }
     .hero-shot img { width: 100%; display: block; }
     .hero-veil { position: absolute; inset: 0; z-index: 1; pointer-events: none;
@@ -154,7 +144,7 @@
       padding: 5px 11px; border: 1px solid #2b323d; border-radius: 7px; background: rgba(10,13,19,0.5);
     }
     .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
-    .hint { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); margin-top: 26px; animation: jt-hintfade 11s ease-in-out infinite; }
+    .hint { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); margin-top: 26px; }
 
     /* ---------- Framed screenshot ---------- */
     .section { padding: 0 40px; }
@@ -172,18 +162,19 @@
     .frame img { width: 100%; display: block; }
 
     /* CSS cross-fade slideshow (animates even where GIFs are frozen by the previewer) */
-    .demo-slides { position: relative; width: 100%; aspect-ratio: 720 / 451; background: #0A0D13; }
+    .demo-slides { position: relative; width: 100%; aspect-ratio: 1266 / 782; background: #0C111C; }
     .demo-slides img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .demo-slides:hover img { animation-play-state: paused; }
     .demo-slides .s1 { z-index: 1; }  /* base frame, always visible underneath */
-    .demo-slides .s2 { z-index: 2; opacity: 0; animation: jt-slide2 4.5s ease-in-out infinite; }
-    .demo-slides .s3 { z-index: 3; opacity: 0; animation: jt-slide3 4.5s ease-in-out infinite; }
+    .demo-slides .s2 { z-index: 2; opacity: 0; animation: jt-slide2 12s ease-in-out infinite; }
+    .demo-slides .s3 { z-index: 3; opacity: 0; animation: jt-slide3 12s ease-in-out infinite; }
     @keyframes jt-slide2 { 0%, 28% { opacity: 0; } 33%, 63% { opacity: 1; } 68%, 100% { opacity: 0; } }
     @keyframes jt-slide3 { 0%, 61% { opacity: 0; } 66%, 96% { opacity: 1; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .demo-slides .s2, .demo-slides .s3 { animation: none !important; opacity: 0 !important; } }
 
     /* ---------- Section heading ---------- */
     .head { text-align: center; }
-    /* Numbered kickers — a document-style navigation device, not a repeated AI-tell */
+    /* Section numbers */
     .overline { font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
     .overline b { color: var(--accent-2); font-weight: 500; font-family: var(--font-mono); }
     .head h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(26px, 4vw, 32px); letter-spacing: -0.02em; color: #fff; margin: 10px 0 0; }
@@ -297,13 +288,13 @@
     <div class="hero-veil"></div>
 
     <div class="hero-inner maxw">
-      <h1><span data-diffuse>Track every job application</span><br/><span data-diffuse>in one quiet desktop app.</span></h1>
-      <p class="sub"><span data-diffuse>A .NET 8 WPF tracker with a Kanban board, Obsidian vault sync, and PDF extraction — all stored locally, no account required.</span></p>
+      <h1>Find a role.<br/>Track every application.</h1>
+      <p class="sub"><span>Scan for openings, plan follow-ups and track interviews. Keep applications on your Windows PC with optional Obsidian sync.</span></p>
 
       <div class="hero-cta rise" style="animation-delay:.16s">
         <a class="btn btn-primary" href="https://github.com/juandresrodca/job-application-tracker/releases/latest" target="_blank" rel="noopener">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          Download for Windows
+          Download Windows beta
         </a>
         <a class="btn btn-ghost" href="https://github.com/juandresrodca/job-application-tracker" target="_blank" rel="noopener">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
@@ -318,7 +309,7 @@
         <span class="badge">v0.2.0-beta</span>
       </div>
 
-      <div class="hint">screenshots from the live app</div>
+      <div class="hint">Development preview · sample data</div>
     </div>
   </header>
 
@@ -330,13 +321,13 @@
           <span class="dot" style="background:#F85149"></span>
           <span class="dot" style="background:#E0A100"></span>
           <span class="dot" style="background:#3FB950"></span>
-          <span class="label">JobTracker — Live demo</span>
-          <span class="live-tag">● live</span>
+          <span class="label">Job Tracker — Development preview</span>
+          <span class="live-tag">Preview</span>
         </div>
-        <div class="demo-slides" role="img" aria-label="Animated demo of JobTracker cycling through the dashboard, application form, and skills views">
-          <img src="screenshots/demo-1.png" alt="" class="s1" />
-          <img src="screenshots/demo-2.png" alt="" class="s2" />
-          <img src="screenshots/demo-3.png" alt="" class="s3" />
+        <div class="demo-slides" role="img" aria-label="Animated demo of JobTracker cycling through the market scan, dashboard, and interview calendar">
+          <img src="screenshots/market-scan.png" alt="" class="s1" />
+          <img src="screenshots/dashboard-kanban.png" alt="" class="s2" />
+          <img src="screenshots/calendar.png" alt="" class="s3" />
         </div>
       </div>
 
@@ -355,7 +346,7 @@
           <span class="dot" style="background:#F85149"></span>
           <span class="dot" style="background:#E0A100"></span>
           <span class="dot" style="background:#3FB950"></span>
-          <span class="label">JobTracker — Application form · with PDF extraction</span>
+          <span class="label">Job Tracker — Application form</span>
         </div>
         <img src="screenshots/application-form.png" alt="JobTracker application form with PDF extraction and skill tracking" loading="lazy" />
       </div>
@@ -367,15 +358,15 @@
     <div class="maxw">
       <div class="head" style="margin-bottom:34px;">
         <div class="overline"><b>01</b> · What it does</div>
-        <h2>Three things, done properly</h2>
+        <h2>From job search to interview</h2>
       </div>
       <div class="features">
         <div class="fcard">
           <div class="ico teal">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/><rect x="4.7" y="7" width="2.6" height="4" rx="0.7" fill="currentColor" stroke="none"/><rect x="10.7" y="7" width="2.6" height="6.5" rx="0.7" fill="currentColor" stroke="none"/><rect x="16.7" y="7" width="2.6" height="3" rx="0.7" fill="currentColor" stroke="none"/></svg>
           </div>
-          <h3>Kanban board</h3>
-          <p>Move applications Applied → Interview → Offer, or flip to a sortable table — one click toggles the view.</p>
+          <h3>Applications and interviews</h3>
+          <p>See your applications by stage, find overdue follow-ups and open upcoming interviews from your calendar.</p>
         </div>
         <div class="fcard">
           <div class="ico violet">
@@ -386,10 +377,10 @@
         </div>
         <div class="fcard">
           <div class="ico teal">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><text x="11.6" y="17.8" font-family="var(--font-mono), monospace" font-size="5.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">PDF</text></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 20 4"/></svg>
           </div>
-          <h3>PDF extraction</h3>
-          <p>Drop a job posting PDF and the app pulls the description and company name straight into a new application.</p>
+          <h3>Market scan</h3>
+          <p>Compare openings across public Greenhouse boards. Filter by location and see which of your skills employers mention most.</p>
         </div>
       </div>
     </div>
@@ -469,34 +460,6 @@
   <script>
   (function () {
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // Per-letter "diffuse" animation on the hero title + subtitle (mirrors the Claude design).
-    // A shared index across all targets staggers the wave, like the original makeLine().
-    if (!reduce) {
-      var idx = 0;
-      document.querySelectorAll('[data-diffuse]').forEach(function (el) {
-        var words = el.textContent.split(' ');
-        el.textContent = '';
-        words.forEach(function (word, wi) {
-          var w = document.createElement('span');
-          w.style.display = 'inline-block';
-          w.style.whiteSpace = 'nowrap';        // keep words from breaking mid-letter
-          for (var i = 0; i < word.length; i++) {
-            var c = document.createElement('span');
-            c.textContent = word[i];
-            c.style.display = 'inline-block';
-            c.style.whiteSpace = 'pre';
-            c.style.animation = 'jt-diffuse 11s ease-in-out infinite';
-            c.style.animationDelay = (idx * 0.011) + 's';
-            c.style.willChange = 'opacity, filter, transform';
-            w.appendChild(c);
-            idx++;
-          }
-          el.appendChild(w);
-          if (wi < words.length - 1) { el.appendChild(document.createTextNode(' ')); idx++; }
-        });
-      });
-    }
 
     // Scroll-reveal, progressive: JS adds the hiding class, so without JS (or with
     // reduced motion) nothing is ever hidden. Feature cards stagger 60ms apart.

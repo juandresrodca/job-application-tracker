@@ -7,6 +7,7 @@ public class SettingsViewModel : ViewModelBase
     private readonly ISettingsService _settings;
     private readonly IMarkdownSyncService _markdownSync;
 
+    public string MarketBoards => _settings.MarketBoards ?? "No saved boards yet.";
     public string ObsidianVaultPath
     {
         get => _settings.ObsidianVaultPath ?? string.Empty;

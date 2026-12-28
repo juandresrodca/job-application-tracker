@@ -20,14 +20,14 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="{Binding MonthTitle}" Style="{StaticResource PageTitleText}"/>
-                <TextBlock Text="Interview schedule" Style="{StaticResource SubtleText}" Margin="0,4,0,0"/>
+                <TextBlock Text="Select an interview to open its application." Style="{StaticResource SubtleText}" Margin="0,4,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="◀" Command="{Binding PreviousMonthCommand}"
+                <Button Content="‹" ToolTip="Previous month" AutomationProperties.Name="Previous month" Command="{Binding PreviousMonthCommand}"
                         Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Padding="12,6"/>
                 <Button Content="Today" Command="{Binding TodayCommand}"
                         Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
-                <Button Content="▶" Command="{Binding NextMonthCommand}"
+                <Button Content="›" ToolTip="Next month" AutomationProperties.Name="Next month" Command="{Binding NextMonthCommand}"
                         Style="{StaticResource SecondaryButton}" Padding="12,6"/>
             </StackPanel>
         </Grid>
@@ -52,10 +52,10 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Margin="2" CornerRadius="6" Padding="6"
-                            BorderThickness="1">
+                    <Border Margin="2" CornerRadius="10" Padding="6">
                         <Border.Style>
                             <Style TargetType="Border">
+                                <Setter Property="BorderThickness" Value="1"/>
                                 <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
                                 <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
                                 <Style.Triggers>
@@ -63,7 +63,8 @@
                                         <Setter Property="Opacity" Value="0.35"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsToday}" Value="True">
-                                        <Setter Property="BorderBrush" Value="#14A38E"/>
+                                        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                        <Setter Property="Background" Value="{StaticResource SelectedBrush}"/>
                                         <Setter Property="BorderThickness" Value="2"/>
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -72,12 +73,13 @@
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="{Binding DayNumber}"
                                        Style="{StaticResource SubtleText}" FontWeight="SemiBold"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Interviews}" Margin="0,3,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="#14A38E" CornerRadius="3"
-                                                Padding="4,1" Margin="0,0,0,2">
-                                            <Border.ToolTip>
+                                        <Button Style="{StaticResource SecondaryButton}" Click="OpenInterview_Click" Background="{StaticResource SelectedBrush}"
+                                                BorderThickness="0" Padding="5,3" HorizontalContentAlignment="Stretch" Margin="0,0,0,2">
+                                            <Button.ToolTip>
                                                 <StackPanel>
                                                     <TextBlock FontWeight="SemiBold">
                                                         <Run Text="{Binding RoleName, Mode=OneWay}"/>
@@ -89,16 +91,17 @@
                                                     <TextBlock Text="{Binding Interviewer, StringFormat='Interviewer: {0}'}"/>
                                                     <TextBlock Text="{Binding LocationOrLink}"/>
                                                 </StackPanel>
-                                            </Border.ToolTip>
-                                            <TextBlock Foreground="White" FontSize="10.5" TextTrimming="CharacterEllipsis">
+                                            </Button.ToolTip>
+                                            <TextBlock Foreground="{StaticResource AccentBrush}" FontSize="11" TextTrimming="CharacterEllipsis">
                                                 <Run Text="{Binding ScheduledAt, Mode=OneWay, StringFormat='{}{0:HH:mm}'}" FontWeight="SemiBold"/>
                                                 <Run Text=" "/>
                                                 <Run Text="{Binding CompanyName, Mode=OneWay}"/>
                                             </TextBlock>
-                                        </Border>
+                                        </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </ScrollViewer>
                         </DockPanel>
                     </Border>
                 </DataTemplate>

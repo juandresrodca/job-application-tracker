@@ -30,7 +30,7 @@ public class ContactsViewModel : ViewModelBase, IRefreshable
     private bool _isFormVisible;
     public bool IsFormVisible { get => _isFormVisible; set => SetField(ref _isFormVisible, value); }
 
-    private bool _isEditing;
+    private int? _editingId;
 
     // ── Form fields ──────────────────────────────────────────────────────────
     private string _editName = string.Empty;
@@ -116,12 +116,12 @@ public class ContactsViewModel : ViewModelBase, IRefreshable
             var contacts = await _contactRepo.GetAllAsync();
             Contacts.Clear();
             foreach (var c in contacts)
-                Contacts.Add(new ContactDto(c.Id, c.Name, c.Email, c.LinkedInUrl, c.Role, c.CompanyId));
+                Contacts.Add(new ContactDto(c.Id, c.Name, c.Email, c.LinkedInUrl, c.Role, c.CompanyId, c.Phone, c.Notes));
 
             var companies = await _companyRepo.GetAllAsync();
             Companies.Clear();
             foreach (var c in companies)
-                Companies.Add(new CompanyDto(c.Id, c.Name, c.Website, c.Industry, c.Location));
+                Companies.Add(new CompanyDto(c.Id, c.Name, c.Website, c.Industry, c.Location, c.Notes));
 
             ApplyFilter();
             StatusMessage = $"{Contacts.Count} contacts";
@@ -148,7 +148,7 @@ public class ContactsViewModel : ViewModelBase, IRefreshable
 
     private void OpenNewForm()
     {
-        _isEditing = false;
+        _editingId = null;
         EditName = EditEmail = EditPhone = EditLinkedIn = EditRole = EditNotes = string.Empty;
         LinkedInError = string.Empty;
         EditCompany = null;
@@ -158,14 +158,14 @@ public class ContactsViewModel : ViewModelBase, IRefreshable
     private void OpenEditForm()
     {
         if (_selectedContact is null) return;
-        _isEditing = true;
+        _editingId = _selectedContact.Id;
         EditName = _selectedContact.Name;
         EditEmail = _selectedContact.Email ?? string.Empty;
         EditLinkedIn = _selectedContact.LinkedInUrl ?? string.Empty;
         LinkedInError = string.Empty;
         EditRole = _selectedContact.Role ?? string.Empty;
-        EditPhone = string.Empty;
-        EditNotes = string.Empty;
+        EditPhone = _selectedContact.Phone ?? string.Empty;
+        EditNotes = _selectedContact.Notes ?? string.Empty;
         EditCompany = _selectedContact.CompanyId.HasValue
             ? Companies.FirstOrDefault(c => c.Id == _selectedContact.CompanyId.Value)
             : null;
@@ -177,11 +177,11 @@ public class ContactsViewModel : ViewModelBase, IRefreshable
         IsBusy = true;
         try
         {
-            if (_isEditing && _selectedContact is not null)
+            if (_editingId is { } id)
             {
                 var entity = new Contact
                 {
-                    Id = _selectedContact.Id,
+                    Id = id,
                     Name = EditName.Trim(),
                     Email = string.IsNullOrWhiteSpace(EditEmail) ? null : EditEmail.Trim(),
                     Phone = string.IsNullOrWhiteSpace(EditPhone) ? null : EditPhone.Trim(),

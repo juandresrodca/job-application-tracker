@@ -10,8 +10,7 @@ namespace JobTracker.Infrastructure.Discovery;
 /// <summary>
 /// Fetches published jobs from a company's public Greenhouse board.
 /// Uses the keyless public API: https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
-/// Only called on explicit user action (the Discover page's Fetch button) — the rest
-/// of the app remains fully offline.
+/// Called on demand by the market scanner.
 /// </summary>
 public class GreenhouseDiscoveryService : IJobDiscoveryService
 {
@@ -47,7 +46,8 @@ public class GreenhouseDiscoveryService : IJobDiscoveryService
                 j.Location?.Name,
                 j.AbsoluteUrl!,
                 HtmlToPlainText(j.Content),
-                j.UpdatedAt))
+                j.UpdatedAt,
+                j.CompanyName))
             .ToList();
     }
 
@@ -74,6 +74,7 @@ public class GreenhouseDiscoveryService : IJobDiscoveryService
     private sealed class GreenhouseJob
     {
         [JsonPropertyName("id")]           public long Id { get; set; }
+        [JsonPropertyName("company_name")] public string? CompanyName { get; set; }
         [JsonPropertyName("title")]        public string? Title { get; set; }
         [JsonPropertyName("absolute_url")] public string? AbsoluteUrl { get; set; }
         [JsonPropertyName("updated_at")]   public DateTime? UpdatedAt { get; set; }

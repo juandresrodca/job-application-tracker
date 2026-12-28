@@ -24,11 +24,28 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
     public bool HasUpcomingInterviews => UpcomingInterviews.Count > 0;
 
     // ── Filter / sort state ─────────────────────────────────────────────────
-    private ApplicationStatus? _statusFilter;
-    public ApplicationStatus? StatusFilter
+    private string _statusFilter = "All stages";
+    public string StatusFilter
     {
         get => _statusFilter;
-        set { SetField(ref _statusFilter, value); ApplyFilters(); }
+        set { if (SetField(ref _statusFilter, value)) ApplyFilters(); }
+    }
+
+    private bool _followUpsOnly;
+    public bool FollowUpsOnly
+    {
+        get => _followUpsOnly;
+        set
+        {
+            if (!SetField(ref _followUpsOnly, value)) return;
+            if (value)
+            {
+                IsWeekView = false;
+                StatusFilter = "All stages";
+                SearchText = string.Empty;
+            }
+            ApplyFilters();
+        }
     }
 
     private string _searchText = string.Empty;
@@ -53,7 +70,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
         set { SetField(ref _isKanbanView, value); ApplyFilters(); }
     }
 
-    private bool _isWeekView = true;
+    private bool _isWeekView;
     public bool IsWeekView
     {
         get => _isWeekView;
@@ -62,7 +79,8 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
             if (SetField(ref _isWeekView, value))
             {
                 OnPropertyChanged(nameof(DashboardTitle));
-                _ = LoadDataAsync();
+                if (value) FollowUpsOnly = false;
+                ApplyScope();
             }
         }
     }
@@ -101,8 +119,10 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
     public int FollowUpCount
     {
         get => _followUpCount;
-        private set => SetField(ref _followUpCount, value);
+        private set { SetField(ref _followUpCount, value); OnPropertyChanged(nameof(FollowUpLabel)); }
     }
+
+    public string FollowUpLabel => $"Follow-ups due ({FollowUpCount})";
 
     private string _responseRate = "—";
     public string ResponseRate
@@ -118,31 +138,22 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
         private set => SetField(ref _offerRate, value);
     }
 
-    public string DashboardTitle =>
-        IsWeekView
-            ? $"Week {CurrentWeekNumber} — Applications"
-            : "All Applications — Global Overview";
-
-    // ── Selected item ────────────────────────────────────────────────────────
-    private JobApplicationDto? _selectedApplication;
-    public JobApplicationDto? SelectedApplication
-    {
-        get => _selectedApplication;
-        set
-        {
-            SetField(ref _selectedApplication, value);
-            OnPropertyChanged(nameof(HasSelection));
-        }
-    }
-
-    public bool HasSelection => _selectedApplication is not null;
+    public string DashboardTitle => IsWeekView ? $"This week  ·  Week {CurrentWeekNumber}" : "All time";
+    public string ResultsLabel => $"{FilteredApplications.Count} of {TotalApplications} applications";
+    public bool IsEmpty => !IsBusy && FilteredApplications.Count == 0;
+    public string EmptyTitle => TotalApplications == 0
+        ? (IsWeekView ? "No applications this week" : "Track your first application")
+        : "No matching applications";
+    public string EmptyHint => TotalApplications == 0
+        ? "Add an application or scan the market for roles that mention your skills."
+        : "Clear your filters to see the rest of your applications.";
 
     // ── Busy / status ────────────────────────────────────────────────────────
     private bool _isBusy;
     public bool IsBusy
     {
         get => _isBusy;
-        set => SetField(ref _isBusy, value);
+        set { SetField(ref _isBusy, value); OnPropertyChanged(nameof(IsEmpty)); }
     }
 
     private string _statusMessage = string.Empty;
@@ -152,14 +163,13 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
         set => SetField(ref _statusMessage, value);
     }
 
-    public IEnumerable<ApplicationStatus?> AllStatuses =>
-        new ApplicationStatus?[] { null }.Concat(Enum.GetValues<ApplicationStatus>().Cast<ApplicationStatus?>());
+    public string[] AllStatuses { get; } = ["All stages", .. Enum.GetNames<ApplicationStatus>()];
 
     // ── Commands ─────────────────────────────────────────────────────────────
     public AsyncRelayCommand LoadCommand { get; }
     public AsyncRelayCommand RefreshCommand { get; }
     public RelayCommand ClearFilterCommand { get; }
-    public AsyncRelayCommand DeleteSelectedCommand { get; }
+    public AsyncRelayCommand DeleteApplicationCommand { get; }
     public RelayCommand NewApplicationCommand { get; }
     public RelayCommand EditApplicationCommand { get; }
     public RelayCommand ToggleViewCommand { get; }
@@ -168,6 +178,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
     // ── Events ────────────────────────────────────────────────────────────────
     public event Action<int>? EditApplicationRequested;
     public event Action? NewApplicationRequested;
+    public event Action? ApplicationDeleted;
 
     public DashboardViewModel(IJobApplicationService appService, IInterviewService interviewService, IDialogService dialog)
     {
@@ -180,19 +191,18 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
         LoadCommand = new AsyncRelayCommand(LoadDataAsync);
         RefreshCommand = new AsyncRelayCommand(LoadDataAsync);
         ClearFilterCommand = new RelayCommand(ClearFilters);
-        DeleteSelectedCommand = new AsyncRelayCommand(DeleteSelectedAsync,
-            () => SelectedApplication is not null);
+        DeleteApplicationCommand = new AsyncRelayCommand(row => DeleteAsync((JobApplicationDto)row!),
+            row => row is JobApplicationDto);
 
         NewApplicationCommand = new RelayCommand(() => NewApplicationRequested?.Invoke());
-        EditApplicationCommand = new RelayCommand(
-            () => EditApplicationRequested?.Invoke(SelectedApplication!.Id),
-            () => SelectedApplication is not null);
+        EditApplicationCommand = new RelayCommand(row =>
+            EditApplicationRequested?.Invoke(((JobApplicationDto)row!).Id), row => row is JobApplicationDto);
         ToggleViewCommand = new RelayCommand(() => IsKanbanView = !IsKanbanView);
         ToggleDashboardViewCommand = new RelayCommand(() => IsWeekView = !IsWeekView);
 
         // Surface sync warnings from background thread back to status bar
         _appService.SyncWarning += msg =>
-            System.Windows.Application.Current.Dispatcher.InvokeAsync(() => StatusMessage = $"⚠️ {msg}");
+            System.Windows.Application.Current.Dispatcher.InvokeAsync(() => StatusMessage = $"{msg}");
     }
 
     /// <summary>Updates the current week number based on today's date.</summary>
@@ -215,10 +225,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
             // Update week number in case the app crossed a week boundary
             UpdateCurrentWeekNumber();
 
-            // Load only the required dataset based on view mode
-            var source = IsWeekView
-                ? (await _appService.GetCurrentWeekApplicationsAsync()).ToList()
-                : (await _appService.GetAllApplicationsAsync()).ToList();
+            var source = await _appService.GetAllApplicationsAsync();
 
             // Enrich each row with its interview summary so the right-click menu can decide
             // between "set first interview" and "new / modify" — one query, grouped in memory.
@@ -230,27 +237,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
             foreach (var app in source)
                 Applications.Add(EnrichWithInterviews(app, interviewsByApp));
 
-            // Compute stats over the active source
-            TotalApplications = source.Count;
-            ActiveApplications = source.Count(a => a.Status is ApplicationStatus.Applied
-                or ApplicationStatus.Screening or ApplicationStatus.Interview
-                or ApplicationStatus.TechnicalTest);
-            InterviewCount = source.Count(a => a.Status == ApplicationStatus.Interview);
-            FollowUpCount = source.Count(a => a.NeedsFollowUp);
-
-            // Response rate: at least moved past Applied
-            var responded = source.Count(a => a.Status is not ApplicationStatus.Applied);
-            ResponseRate = source.Count > 0
-                ? $"{responded * 100 / source.Count}%"
-                : "—";
-
-            // Offer rate: received an offer or accepted
-            var offers = source.Count(a => a.Status is ApplicationStatus.Offer or ApplicationStatus.Accepted);
-            OfferRate = source.Count > 0
-                ? $"{offers * 100 / source.Count}%"
-                : "—";
-
-            ApplyFilters();
+            ApplyScope();
 
             // Upcoming interviews strip (next 14 days, independent of week/global toggle)
             var upcoming = await _interviewService.GetUpcomingAsync(14);
@@ -259,10 +246,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
                 UpcomingInterviews.Add(interview);
             OnPropertyChanged(nameof(HasUpcomingInterviews));
 
-            if (IsWeekView)
-                StatusMessage = $"Loaded {source.Count} applications this week";
-            else
-                StatusMessage = $"Loaded {source.Count} applications total";
+            StatusMessage = "Right-click an application to schedule an interview.";
         }
         catch (Exception ex)
         {
@@ -284,7 +268,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
         if (!byApp.TryGetValue(app.Id, out var list) || list.Count == 0)
             return app;
 
-        var target = list.Where(i => i.ScheduledAt >= DateTime.Now)
+        var target = list.Where(i => !i.IsCompleted && i.ScheduledAt >= DateTime.Now)
                          .OrderBy(i => i.ScheduledAt)
                          .FirstOrDefault()
                      ?? list.OrderByDescending(i => i.ScheduledAt).First();
@@ -294,6 +278,7 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
             InterviewCount = list.Count,
             NextInterviewId = target.Id,
             NextInterviewAt = target.ScheduledAt,
+            NextInterviewType = target.Type,
         };
     }
 
@@ -305,8 +290,8 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
         await _interviewService.CreateAsync(new CreateInterviewRequest(
             applicationId, scheduledAt, DurationMinutes: 60, type,
             Interviewer: null, LocationOrLink: null, Notes: null));
-        StatusMessage = $"Interview scheduled for {scheduledAt:ddd d MMM · HH:mm}";
         await LoadDataAsync();
+        StatusMessage = $"Interview scheduled for {scheduledAt:ddd d MMM · HH:mm}";
     }
 
     /// <summary>Reschedules an existing interview (keeps its other details) and refreshes.</summary>
@@ -320,20 +305,40 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
             interviewId, scheduledAt, existing?.DurationMinutes ?? 60, type,
             existing?.Interviewer, existing?.LocationOrLink, existing?.Notes,
             existing?.IsCompleted ?? false));
-        StatusMessage = $"Interview moved to {scheduledAt:ddd d MMM · HH:mm}";
         await LoadDataAsync();
+        StatusMessage = $"Interview moved to {scheduledAt:ddd d MMM · HH:mm}";
+    }
+
+    private IReadOnlyList<JobApplicationDto> _scope = [];
+
+    private void ApplyScope()
+    {
+        var monday = ISOWeek.ToDateTime(ISOWeek.GetYear(DateTime.Today), CurrentWeekNumber, DayOfWeek.Monday);
+        _scope = IsWeekView
+            ? Applications.Where(a => a.AppliedDate >= monday && a.AppliedDate < monday.AddDays(7)).ToList()
+            : Applications;
+        TotalApplications = _scope.Count;
+        ActiveApplications = _scope.Count(a => a.Status is ApplicationStatus.Applied or ApplicationStatus.Screening
+            or ApplicationStatus.Interview or ApplicationStatus.TechnicalTest);
+        InterviewCount = _scope.Count(a => a.Status == ApplicationStatus.Interview);
+        FollowUpCount = Applications.Count(a => a.NeedsFollowUp);
+        var responded = _scope.Count(a => a.Status is not (ApplicationStatus.Applied or ApplicationStatus.Withdrawn));
+        var offers = _scope.Count(a => a.Status is ApplicationStatus.Offer or ApplicationStatus.Accepted);
+        ResponseRate = TotalApplications > 0 ? $"{responded * 100 / TotalApplications}%" : "—";
+        OfferRate = TotalApplications > 0 ? $"{offers * 100 / TotalApplications}%" : "—";
+        ApplyFilters();
     }
 
     private void ApplyFilters()
     {
-        var query = Applications.AsEnumerable();
-
-        if (StatusFilter.HasValue)
-            query = query.Where(a => a.Status == StatusFilter.Value);
+        var query = _scope.AsEnumerable();
+        if (FollowUpsOnly) query = query.Where(a => a.NeedsFollowUp);
+        if (Enum.TryParse<ApplicationStatus>(StatusFilter, out var status))
+            query = query.Where(a => a.Status == status);
 
         if (!string.IsNullOrWhiteSpace(SearchText))
         {
-            var term = SearchText;
+            var term = SearchText.Trim();
             query = query.Where(a =>
                 a.RoleName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                 a.CompanyName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
@@ -356,6 +361,10 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
             FilteredApplications.Add(app);
 
         OnPropertyChanged(nameof(FilteredApplications));
+        OnPropertyChanged(nameof(ResultsLabel));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyHint));
         BuildKanbanColumns(filtered);
     }
 
@@ -394,23 +403,27 @@ public class DashboardViewModel : ViewModelBase, IRefreshable
 
     private void ClearFilters()
     {
-        StatusFilter = null;
+        FollowUpsOnly = false;
+        StatusFilter = "All stages";
         SearchText = string.Empty;
         SortBy = "AppliedDate";
     }
 
-    private async Task DeleteSelectedAsync()
+    private async Task DeleteAsync(JobApplicationDto row)
     {
-        if (SelectedApplication is null) return;
-
         var confirmed = _dialog.Confirm(
             "Delete Application",
-            $"Permanently delete \"{SelectedApplication.RoleName}\" at {SelectedApplication.CompanyName}?\n\nThis cannot be undone.");
+            $"Permanently delete \"{row.RoleName}\" at {row.CompanyName}?\n\nThis cannot be undone.");
 
         if (!confirmed) return;
 
-        await _appService.DeleteAsync(SelectedApplication.Id);
-        await LoadDataAsync();
+        try
+        {
+            await _appService.DeleteAsync(row.Id);
+            ApplicationDeleted?.Invoke();
+            await LoadDataAsync();
+        }
+        catch (Exception ex) { _dialog.Alert("Could not delete application", ex.Message); }
     }
 
     public async Task RefreshAsync() => await LoadDataAsync();

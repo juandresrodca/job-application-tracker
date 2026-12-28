@@ -24,28 +24,8 @@ public class BoolToVisibilityConverter : IValueConverter
 [ValueConversion(typeof(object), typeof(Visibility))]
 public class NullToVisibilityConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture)
         => value is null ? Visibility.Collapsed : Visibility.Visible;
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        => throw new NotImplementedException();
-}
-
-[ValueConversion(typeof(bool), typeof(SolidColorBrush))]
-public class BoolToBrushConverter : IValueConverter
-{
-    private static readonly SolidColorBrush TrueBrush = CreateFrozenBrush(248, 81, 73);
-    private static readonly SolidColorBrush FalseBrush = CreateFrozenBrush(48, 54, 61);
-
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
-
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        => value is true ? TrueBrush : FalseBrush;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotImplementedException();
@@ -56,14 +36,14 @@ public class StatusToColorConverter : IValueConverter
 {
     private static readonly Dictionary<ApplicationStatus, SolidColorBrush> BrushCache = new()
     {
-        [ApplicationStatus.Applied]       = CreateFrozenBrush(31,  111, 235),  // blue
-        [ApplicationStatus.Screening]     = CreateFrozenBrush(130, 80,  255),  // purple
-        [ApplicationStatus.Interview]     = CreateFrozenBrush(227, 179, 65),   // yellow
-        [ApplicationStatus.TechnicalTest] = CreateFrozenBrush(249, 115, 22),   // orange
-        [ApplicationStatus.Offer]         = CreateFrozenBrush(63,  185, 80),   // green
-        [ApplicationStatus.Accepted]      = CreateFrozenBrush(22,  163, 74),   // dark green
-        [ApplicationStatus.Rejected]      = CreateFrozenBrush(248, 81,  73),   // red
-        [ApplicationStatus.Withdrawn]     = CreateFrozenBrush(72,  79,  88),   // grey
+        [ApplicationStatus.Applied]       = CreateFrozenBrush(134, 183, 255),
+        [ApplicationStatus.Screening]     = CreateFrozenBrush(188, 166, 255),
+        [ApplicationStatus.Interview]     = CreateFrozenBrush(255, 202, 120),
+        [ApplicationStatus.TechnicalTest] = CreateFrozenBrush(255, 167, 127),
+        [ApplicationStatus.Offer]         = CreateFrozenBrush(98, 230, 188),
+        [ApplicationStatus.Accepted]      = CreateFrozenBrush(134, 235, 138),
+        [ApplicationStatus.Rejected]      = CreateFrozenBrush(255, 147, 159),
+        [ApplicationStatus.Withdrawn]     = CreateFrozenBrush(173, 187, 210),
     };
 
     private static readonly SolidColorBrush DefaultBrush = CreateFrozenBrush(72, 79, 88);
